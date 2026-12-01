@@ -13,6 +13,8 @@ process.env.APP_ENV = "electron";
 const AbortController = require('abort-controller');
 global.AbortController = AbortController;
 
+global.fetch = require('node-fetch');
+
 // Initialize global state
 const appState = new AppState();
 
