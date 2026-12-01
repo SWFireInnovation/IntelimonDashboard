@@ -1,6 +1,6 @@
 {
-  "name": "IntELiMon_Dashboard",
-  "productName": "IntELiMon Dashboard",
+  "name": "IntELiMon-Dashboard",
+  "productName": "IntELiMon-Dashboard",
   "version": "0.0.1",
   "description": "Test IntELiMon dashboard desktop R-shiny app built with Electron",
   "main": "src/main.js",
@@ -15,9 +15,9 @@
   },
   "dependencies": {
     "abort-controller": "^3.0.0",
+    "electron": "^8.2.0",
     "electron-compile": "^6.4.4",
-    "electron-squirrel-startup": "^1.0.1",
-    "node-fetch": "^2.7.0"
+    "electron-squirrel-startup": "^1.0.1"
   },
   "config": {
     "forge": "forge.config.js"

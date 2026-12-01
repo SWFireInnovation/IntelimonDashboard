@@ -10,8 +10,6 @@ const WindowManager = require("./window-manager");
 
 process.env.APP_ENV = "electron";
 
-global.fetch = require('node-fetch');
-
 const AbortController = require('abort-controller');
 global.AbortController = AbortController;
 
