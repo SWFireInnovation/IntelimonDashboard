@@ -1,4 +1,3 @@
-data_loc.yaml
 # store API server path in encrypted key
 .env
 
@@ -9,7 +8,7 @@ electron/dist/
 node_modules/
 
 # portable R installation bundled in binary
-r-nhyris/
+r-portable/
 
 # PyCharm IDE
 .idea/*

@@ -30,7 +30,6 @@ class ProcessManager {
         appState.paths.rscript,
         [
           "--vanilla",
-          "-f",
           path.join(app.getAppPath(), "src", "start-shiny.R"),
         ],
         {
@@ -41,6 +40,7 @@ class ProcessManager {
             R_HOME_DIR: appState.paths.rpath,
             RHOME: appState.paths.rpath,
             RE_SHINY_PORT: appState.config.serverPort,
+            RE_SHINY_HOST: appState.config.serverHost,
             R_LIBS: appState.paths.libPath,
             R_LIBS_USER: appState.paths.libPath,
             R_LIBS_SITE: appState.paths.libPath,

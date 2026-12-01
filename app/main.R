@@ -27,6 +27,8 @@ APP_VERSION <- read_yaml(here("version.yml"))$version
 # search for APP_ENV set by electron/main.js. If electron/mainljs has not run, default to "server"
 app_env <- Sys.getenv("APP_ENV", unset = "server")
 app_is_electron <- app_env == "electron"
+#
+start_page <- if (app_is_electron) "Load My Data" else "Selection Map"
 
 # App UI: the navbar of workflow tabs
 #' @export
@@ -36,7 +38,7 @@ ui <- function(id) {
     # IntELiMon mark (links to intelimon.xyz) + wordmark; see app/view/brand.R
     title = brand_title(),
     window_title = "IntELiMon Decision Support Tool",
-    selected = "Selection Map",
+    selected = start_page,
     # bslib 0.9.0 consolidated the loose navbar arguments (collapsible, bg,
     # position, underline) into this one argument; passing `collapsible`
     # directly is deprecated.
