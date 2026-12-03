@@ -57,6 +57,7 @@ function createSplashScreen(appState, filename) {
 // Show loading splash screen
 function createLoadingSplashScreen(appState) {
   const win = new BrowserWindow({
+    icon: path.join("..", "app/static/images/icon"),
     width: 800,
     height: 600,
     show: false,

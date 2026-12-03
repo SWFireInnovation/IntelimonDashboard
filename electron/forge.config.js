@@ -1,6 +1,8 @@
+const { execSync } = require("node:child_process");
+
 module.exports = {
   packagerConfig: {
-    icon: "icon",
+    icon: "../app/static/images/icon",
   },
   makers: [
     {
@@ -9,6 +11,7 @@ module.exports = {
     {
       name: '@electron-forge/maker-squirrel',
       config: {
+        setupIcon: '../app/static/images/icon.ico',
         certificateFile: './cert.pfx',
         certificatePassword: process.env.CERTIFICATE_PASSWORD
       }
@@ -21,4 +24,15 @@ module.exports = {
       })
     }
   ],
+
+  hooks: {
+    preMake: async () => {
+      console.log("Generating Electron icons...");
+
+      execSync(
+        'npx png2icons "../app/static/images/intelimon_logo.png" "../app/static/images/icon" -allp',
+        { stdio: "inherit" }
+      );
+    },
+  },
 };
