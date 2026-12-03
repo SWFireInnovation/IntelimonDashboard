@@ -1,24 +1,22 @@
 {
   "name": "IntELiMon-Dashboard",
   "productName": "IntELiMon-Dashboard",
-  "version": "0.0.1",
-  "description": "Test IntELiMon dashboard desktop R-shiny app built with Electron",
+  "version": "0.1.1-beta",
+  "description": ["The IntELiMon Decision Support Tool is an open-source Shiny dashboard that returns results from the",
+    "Interagency Ecosystem Lidar Monitoring Program in a format that supports planning and evaluation of",   
+    "treatment success."],
   "main": "src/main.js",
   "author": {
     "name": "Greg Cohn",
     "email": "greg.cohn@nau.edu"
   },
-  "license": "MIT",
+  "license": "GPL-3.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/SWFireInnovation/IntelimonDashboard"
   },
   "dependencies": {
-    "abort-controller": "^3.0.0",
-    "electron": "^8.2.0",
-    "electron-compile": "^6.4.4",
-    "electron-squirrel-startup": "^1.0.1",
-    "node-fetch": "^2.7.0"
+    "electron-squirrel-startup": "latest"
   },
   "config": {
     "forge": "forge.config.js"
@@ -27,7 +25,10 @@
     "start": "electron-forge start"
   },
   "devDependencies": {
-    "electron-forge": "5.2.4",
-    "electron-prebuilt-compile": "8.2.0"
+    "@electron-forge/cli": "^8.0.1",
+    "@electron-forge/maker-dmg": "^8.0.1",
+    "@electron-forge/maker-squirrel": "^8.0.1",
+    "@electron-forge/maker-zip": "^8.0.1",
+    "electron": "^45.5.0"
   }
 }

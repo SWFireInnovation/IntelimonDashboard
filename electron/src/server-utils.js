@@ -5,9 +5,7 @@ class ServerUtils {
     return ErrorHandler.handleAsyncError(
       "ServerUtils.checkServerStatus",
       async () => {
-        const AbortControllerClass =
-          global.AbortController || require('abort-controller');
-        const controller = new AbortControllerClass();
+        const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), timeout);
 
         try {
