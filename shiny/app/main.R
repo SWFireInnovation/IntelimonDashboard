@@ -22,7 +22,7 @@ box::use(
   view/tab_set_trtmt,
 )
 
-APP_VERSION <- read_yaml(here("version.yml"))$version
+APP_VERSION <- read_yaml(here("../version.yml"))$version
 
 # search for APP_ENV set by electron/main.js. If electron/mainljs has not run, default to "server"
 app_env <- Sys.getenv("APP_ENV", unset = "server")

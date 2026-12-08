@@ -1,8 +1,11 @@
 const { execSync } = require("node:child_process");
+const SHINY_APP_DIR = path.resolve(__dirname, "../shiny");
 
 module.exports = {
   packagerConfig: {
     icon: "../app/static/images/icon",
+    extraResource: [
+      SHINY_APP_DIR,
   },
   makers: [
     {
