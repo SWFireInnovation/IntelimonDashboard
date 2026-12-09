@@ -13,6 +13,7 @@ class AppState {
     // Configuration
     let rPath = "r-portable";
     let shinyAppPath = "../shiny"
+    let renvlib = "renv/library"
 
     this.config = {
       backgroundColor: "#2c3e50",
@@ -30,17 +31,14 @@ class AppState {
     // Computed paths
     this.paths = {
       rpath: path.join(app.getAppPath(), rPath),
-      shinyAppPath: path.join(app.getAppPath(), shinyAppPath),
-      get libPath() {
-        const libpath = path.join(this.shinyAppPath, "renv/library");
-        return libpath.replace(/\\/g, "/");
-
-      },
-      get rscript() {
-        return path.join(rPath, "bin", "Rscript");
-      },
-
+      shinyAppPath: path.join(app.getAppPath(), shinyAppPath),  
     };
+    this.paths.libPath =
+      path.join(this.paths.rpath, "library").replace(/\\/g, "/");
+    this.paths.rscript = 
+      path.join(this.paths.rpath, "bin", "Rscript").replace(/\\/g, "/");
+    this.paths.renv_libPath =  
+      path.join(this.paths.shinyAppPath, renvlib).replace(/\\/g, "/");
   }
 
   setShinyProcess(process) {

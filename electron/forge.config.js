@@ -1,11 +1,34 @@
 const { execSync } = require("node:child_process");
+const path = require("node:path");
+const fs = require("node:fs");
+
+// necessary to build inside a firewall
+process.env.NODE_USE_SYSTEM_CA = "1";
+
+const ICON_DIR = path.resolve(__dirname, "../shiny/app/static/images");
+const ICON_FILE = path.join(ICON_DIR, "icon");
+
 const SHINY_APP_DIR = path.resolve(__dirname, "../shiny");
+const R_DIR = path.resolve(__dirname, "r-portable");
+const Rscript = path.join(
+  R_DIR, 
+  'bin', 
+  process.platform === "win32"
+    ? "Rscript.exe"
+    : "Rscript");
+const renvlock = path.join(SHINY_APP_DIR, "./renv.lock");
+const RENV_PATHS_LIBRARY = path.join(SHINY_APP_DIR, 'renv', 'library');
 
 module.exports = {
   packagerConfig: {
-    icon: "../app/static/images/icon",
+    icon: ICON_FILE,
     extraResource: [
       SHINY_APP_DIR,
+    ],
+    ignore: [
+      /^\/out/, 
+      /^\/node_modules\/\.cache/
+    ],
   },
   makers: [
     {
@@ -14,7 +37,7 @@ module.exports = {
     {
       name: '@electron-forge/maker-squirrel',
       config: {
-        setupIcon: '../app/static/images/icon.ico',
+        setupIcon: `${ICON_FILE}.ico`,
         certificateFile: './cert.pfx',
         certificatePassword: process.env.CERTIFICATE_PASSWORD
       }
@@ -29,13 +52,35 @@ module.exports = {
   ],
 
   hooks: {
-    preMake: async () => {
+    generateAssets: async () => {
+      //Make icons
       console.log("Generating Electron icons...");
 
       execSync(
-        'npx png2icons "../app/static/images/intelimon_logo.png" "../app/static/images/icon" -allp',
+        `npx png2icons "${path.join(ICON_DIR, "intelimon_logo.png")}" "${ICON_FILE}" -allp`,
         { stdio: "inherit" }
       );
+
+      // install R and R libraries for packaging in build
+      if (!fs.existsSync(R_DIR)) {
+        console.log("Installing portable R...");
+        execSync("bash utils/r-install-portable.sh", { stdio: "inherit", cwd: __dirname });
+      }
+
+      const renvlast = path.join(SHINY_APP_DIR, "./.renv-last-build");
+      let renvlastText = "";
+      try { renvlastText = fs.readFileSync(renvlast, "utf8"); } catch {}
+      const renvlockText = fs.readFileSync(renvlock, "utf8");
+      if (!fs.existsSync(RENV_PATHS_LIBRARY) || renvlastText !== renvlockText) {
+        console.log("Restoring renv library...");
+        execSync(`"${Rscript}" --vanilla ./utils/r-build-library.R "${SHINY_APP_DIR}" "${RENV_PATHS_LIBRARY}"`, {
+          stdio: "inherit", cwd: __dirname,
+        });
+        fs.writeFileSync(renvlast, renvlockText);
+      }
     },
+    prePackage: async () => {
+      execSync("powershell -File utils/taskkill.ps1", { stdio: "inherit", cwd: __dirname });
+    }
   },
 };

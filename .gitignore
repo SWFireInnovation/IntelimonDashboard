@@ -9,7 +9,7 @@ node_modules/
 
 # portable R installation bundled in binary
 r-portable/
-.renv-last-built
+.renv-last-build
 
 # PyCharm IDE
 .idea/*

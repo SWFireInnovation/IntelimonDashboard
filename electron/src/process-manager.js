@@ -35,15 +35,13 @@ class ProcessManager {
         {
           env: {
             WITHIN_ELECTRON: "1",
-            RE_SHINY_PATH: appState.paths.shinyAppPath,
-            R_LIB_PATHS: appState.paths.libPath,
-            R_HOME_DIR: appState.paths.rpath,
-            RHOME: appState.paths.rpath,
             RE_SHINY_PORT: appState.config.serverPort,
             RE_SHINY_HOST: appState.config.serverHost,
+            RE_SHINY_PATH: appState.paths.shinyAppPath,
+            R_HOME_DIR: appState.paths.rpath,
+            R_HOME: appState.paths.rpath,
             R_LIBS: appState.paths.libPath,
-            R_LIBS_USER: appState.paths.libPath,
-            R_LIBS_SITE: appState.paths.libPath,
+            RENV_PATHS_LIBRARY_ROOT: appState.paths.renv_libPath,
           },
           stdio: ["ignore", "pipe", "pipe"],
         }
