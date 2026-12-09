@@ -12,9 +12,9 @@ class AppState {
 
     // Configuration
     let rPath = "r-portable";
+    let shinyAppPath = "../shiny"
 
     this.config = {
-      rPath: rPath,
       backgroundColor: "#2c3e50",
       serverPort: 1124,
       serverHost: "127.0.0.1",
@@ -29,16 +29,17 @@ class AppState {
 
     // Computed paths
     this.paths = {
-      rpath: path.join(app.getAppPath(), this.config.rPath),
-      shinyAppPath: path.join(app.getAppPath(), ".."),
+      rpath: path.join(app.getAppPath(), rPath),
+      shinyAppPath: path.join(app.getAppPath(), shinyAppPath),
       get libPath() {
         const libpath = path.join(this.shinyAppPath, "renv/library");
         return libpath.replace(/\\/g, "/");
 
       },
       get rscript() {
-        return path.join(this.rpath, "bin", "Rscript");
+        return path.join(rPath, "bin", "Rscript");
       },
+
     };
   }
 
@@ -63,7 +64,7 @@ class AppState {
   }
 
   getServerUrl() {
-    return `http://127.0.0.1:${this.config.serverPort}`;
+    return `http://${this.config.serverHost}:${this.config.serverPort}`;
   }
 
   async cleanup() {

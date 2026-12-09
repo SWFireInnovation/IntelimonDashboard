@@ -126,7 +126,7 @@ jobs:
           # 1. Define the specific target Linux mirror for the GitHub Runner execution env
           linux_mirror <- c(CRAN = Sys.getenv("RSPM"))
           options(repos = linux_mirror)
-          options(renv.config.install.staged = FALSE)
+          options(renv.config.install.transactional = FALSE)
           options(pkgType = "source")
           
           # Ensure the directory explicitly exists in the runner workspace and is first in the path

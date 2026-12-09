@@ -29,6 +29,7 @@ async function startShinyProcessWithState(appState) {
 // 2. Check if server is ready
 async function waitForServerReady(appState, strategy = "exponential") {
   const url = appState.getServerUrl();
+  console.log(url)
   const statusCallback = (msg) => {
     if (appState.loadingSplashScreen) {
       appState.loadingSplashScreen.webContents.send(
