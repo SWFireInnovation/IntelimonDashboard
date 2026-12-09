@@ -9,6 +9,7 @@ node_modules/
 
 # portable R installation bundled in binary
 r-portable/
+.renv-last-built
 
 # PyCharm IDE
 .idea/*
@@ -93,6 +94,8 @@ rsconnect/
 *.jp*g
 *.tif*
 *.png
+# make os specific icons from png, don't store them
+*icon*
 # except the Help page screenshots
 !app/static/help/images/*.png
 # Large media files

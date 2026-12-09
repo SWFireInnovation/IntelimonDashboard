@@ -22,7 +22,8 @@
     "forge": "forge.config.js"
   },
   "scripts": {
-    "start": "electron-forge start"
+    "start": "electron-forge start",
+    "make": "electron-forge make"
   },
   "devDependencies": {
     "@electron-forge/cli": "^8.0.1",
