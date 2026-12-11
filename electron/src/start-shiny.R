@@ -7,11 +7,8 @@ if (!nzchar(shiny_dir) || !dir.exists(shiny_dir)) {
 }
 setwd(shiny_dir)
 
-# activate renv, but do not update
-options(renv.config.synchronized.check = FALSE)
-source(".Rprofile")
-
-Sys.setenv(APP_ENV = "electron")
+Sys.setenv(RENV_CONFIG_AUTOLOADER_ENABLED = "FALSE")
+options(box.path = getwd())
 
 # set url
 options(

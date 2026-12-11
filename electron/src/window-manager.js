@@ -1,88 +1,97 @@
-const { BrowserWindow } = require("electron");
-const ErrorHandler = require("./error-handler");
+const { BrowserWindow, dialog } = require("electron");
 const path = require("path");
 
-// Create the main window for the Shiny app
-function createWindow(appState, shinyUrl) {
-  return ErrorHandler.handleSyncError("createWindow", () => {
-    const mainWindow = new BrowserWindow({
-      width: appState.config.mainWindow.width,
-      height: appState.config.mainWindow.height,
-      show: false,
+class WindowManager {
+  constructor(config) {
+    this.config = config;
+    this.main = null;
+    this.loading = null;
+  }  
+  
+  _destroy(win) {
+    if (win && !win.isDestroyed()) {
+      win.destroy();
+    }
+  }
+
+  _create(this_win, { webpref_preload = null, this_destroy_onMake = []} = {}) {
+    const { width, height, backgroundColor } = this.config.window;
+    const win = new BrowserWindow({
+      icon: this.config.paths.icon,
+      width,
+      height,
+      backgroundColor,
       autoHideMenuBar: true,
+      show: false,
       webPreferences: {
         nodeIntegration: false,
         contextIsolation: true,
+        ...(webref_preload ? { preload: webpref_preload } : {}),
       },
     });
-
-    mainWindow.loadURL(shinyUrl);
-
-    mainWindow.on("closed", () => {
-      appState.setMainWindow(null);
+    
+    win.once("ready-to-show", () => {
+      win.show();
+      // if a previous screen exists, destroy it
+      for (const destroyThis of this_destroy_onMake) {
+        this._destroy(this[destroyThis]);
+        this[destroyThis] = null;
+      };
+    });
+    win.on("closed", () => {
+      if (this[this_win] === win) {
+        this[this_win] = null;
+      }
+    });
+    win.on("unresponsive", () => {
+      console.error(`[WindowManager] ${this_win} window became unresponsive`)
     });
 
-    mainWindow.on("unresponsive", () => {
-      ErrorHandler.logError(
-        "MainWindow",
-        new Error("Window became unresponsive")
-      );
-    });
+    this[this_win] = win;
+    return win;
+  }
+  
+  // Create the main window for the Shiny app
+  createMain(url) {
+    let win = this._create("main", {this_destroy_onMake: ["loading"]})
+    win.loadURL(url);
+    return win
+  }
 
-    appState.setMainWindow(mainWindow);
-    return mainWindow;
-  });
+  // Create window while loading shiny app
+  createLoading() {
+    if (this.loading && !this.loading.isDestroyed()) {
+      return this.loading;
+    }
+
+    let preload = path.join(__dirname, "preload.js")
+    let loading_html = path.join(__dirname, "loading.html")
+
+    let win =  this._create("loading", { webpref_preload: preload })
+    win.loadFile(loading_html)
+
+    return win
+  }
+
+  setLoadingStatus(message) {
+    if (this.loading && !this.loading.isDestroyed()) {
+      this.loading.webContents.send("server-status-message", message);
+    }
+  }
+
+  // Create error window if Shiny fails or crashes
+  displayError(message = "The application failed to start. Please try again.") {
+    this.destroyAll();
+    dialog.showErrorBox("IntELiMon Dashboard Error", message);
+  }
+
+  destroyAll() {
+    this._destroy(this.loading);
+    this._destroy(this.main);
+    this.loading = null;
+    this.error = null;
+    this.main = null;
+  }
 }
 
-// Options for splash screens
-function getSplashScreenOptions(appState) {
-  return {
-    width: appState.config.mainWindow.width,
-    height: appState.config.mainWindow.height,
-    backgroundColor: appState.config.backgroundColor,
-  };
-}
-
-// Create a splash screen window
-function createSplashScreen(appState, filename) {
-  const splashScreenOptions = getSplashScreenOptions(appState);
-  let splashScreen = new BrowserWindow(splashScreenOptions);
-  splashScreen.loadURL(`file://${__dirname}/${filename}.html`);
-  splashScreen.on("closed", () => {
-    splashScreen = null;
-  });
-  return splashScreen;
-}
-
-// Show loading splash screen
-function createLoadingSplashScreen(appState) {
-  const win = new BrowserWindow({
-    icon: path.join("..", "app/static/images/icon"),
-    width: 800,
-    height: 600,
-    show: false,
-    webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
-      contextIsolation: true,
-      nodeIntegration: false,
-    },
-  });
-
-  win.loadFile(path.join(__dirname, "loading.html"));
-  win.once("ready-to-show", () => win.show());
-  appState.setLoadingSplashScreen(win); // Use the setter method here
-  return win;
-}
-
-// Show error splash screen
-function createErrorScreen(appState) {
-  const errorSplashScreen = createSplashScreen(appState, "failed");
-  appState.setErrorSplashScreen(errorSplashScreen);
-}
-
-module.exports = {
-  createWindow,
-  createSplashScreen,
-  createLoadingSplashScreen,
-  createErrorScreen,
-};
+module.exports = WindowManager;
