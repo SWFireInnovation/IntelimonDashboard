@@ -2,12 +2,14 @@ const { execSync } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs");
 
+// Build environment definitions
 // necessary to build inside a firewall
 process.env.NODE_USE_SYSTEM_CA = "1";
 
+// Icons used for binaries
 const ICON_DIR = path.resolve(__dirname, "../shiny/app/static/images");
 const ICON_FILE = path.join(ICON_DIR, "icon");
-
+// Paths to shiny, R, and renv
 const SHINY_APP_DIR = path.resolve(__dirname, "../shiny");
 const R_DIR = path.resolve(__dirname, "r-portable");
 const Rscript = path.join(
@@ -24,6 +26,7 @@ module.exports = {
     icon: ICON_FILE,
     extraResource: [
       SHINY_APP_DIR,
+      "../version.yml",
     ],
     ignore: [
       /^\/out/, 

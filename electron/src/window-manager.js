@@ -26,7 +26,7 @@ class WindowManager {
       webPreferences: {
         nodeIntegration: false,
         contextIsolation: true,
-        ...(webref_preload ? { preload: webpref_preload } : {}),
+        ...(webpref_preload ? { preload: webpref_preload } : {}),
       },
     });
     

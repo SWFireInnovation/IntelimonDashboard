@@ -59,32 +59,25 @@ class ShinyManager {
           },
           stdio: ["ignore", "pipe", "pipe"],
         }
-      );
+      );      
+
+      let stderrOutput = "";
 
       proc.stdout.on("data", (data) => {
         console.log("[R stdout]", data.toString());
       });
 
       proc.stderr.on("data", (data) => {
-        console.error("[R stderr]", data.toString());
+        const msg = data.toString();
+        stderrOutput += msg;
+        console.error("[R stderr]", msg);
       });
-
-      proc.on("error", (err) => {
-        if (this.proc === proc) this.proc = null;
-
-        if (!settled) {
-          settled = true;
-          reject(err);
-        } else if (!this.stopping) {
-          onUnexpectedExit?.(err);
-        }
-      });
-
+      
       proc.on("exit", (code, signal) => {        
         if (this.proc === proc) this.proc = null;
 
         const err = new Error(
-          `Shiny exited unexpectedly (code=${code}, signal=${signal})`
+          `Shiny exited unexpectedly (code=${code}, signal=${signal}\n${stderrOutput})`
         );
 
         if (!settled) {

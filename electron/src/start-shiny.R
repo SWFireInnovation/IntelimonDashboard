@@ -8,12 +8,13 @@ if (!nzchar(shiny_dir) || !dir.exists(shiny_dir)) {
 setwd(shiny_dir)
 
 Sys.setenv(RENV_CONFIG_AUTOLOADER_ENABLED = "FALSE")
-options(box.path = getwd())
-
-# set url
 options(
+  # setup box
+  box.path = shiny_dir, 
+  languageserver.parser_hooks = list("box::use" = box.lsp::box_use_parser),
+  # set url
   shiny.host = Sys.getenv("RE_SHINY_HOST", unset = "127.0.0.1"),
   shiny.port = as.integer(Sys.getenv("RE_SHINY_PORT", unset = "1124"))
-)
+  )
 
 source("app.R", echo = TRUE)
