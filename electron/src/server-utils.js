@@ -38,13 +38,13 @@ async function waitForServer(url, options = {}) {
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     if (await isServerUp(url, timeoutMs)) {
-      onStatus(`Server responded on attempt ${attempt} after ${lastDelay}ms delay`);
+      onStatus(`Server responded on attempt ${attempt} after ${lastDelay/1000}sec delay`);
       return true;
     }
     lastDelay = nextDelay;
 
     if (attempt < maxAttempts) {
-      onStatus(`Server check attempt ${attempt}/${maxAttempts} failed. Retrying in: ${nextDelay}ms`);
+      onStatus(`Server check attempt ${attempt}/${maxAttempts} failed. Retrying in: ${nextDelay/1000}sec`);
       await waitFor(nextDelay);
       nextDelay = getNextDelay(attempt, baseDelayMs, maxDelayMs, backoffFactor);
     }

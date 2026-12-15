@@ -20,7 +20,7 @@ function loadConfig() {
     retry: Object.freeze({
       maxStartupAttempts: 100,
       maxPollAttempts: 10,
-      baseDelayMs: 2000,
+      baseDelayMs: 4000,
       maxDelayMs: 20000,
       backoffFactor: 1.5,
     }),

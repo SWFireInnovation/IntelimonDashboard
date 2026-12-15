@@ -1,6 +1,8 @@
 const { execSync } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs");
+const makerNsisPkg = require("@felixrieseberg/electron-forge-maker-nsis");
+const MakerNSIS = makerNsisPkg.MakerNSIS || makerNsisPkg.default || makerNsisPkg;
 
 // Build environment definitions
 // necessary to build inside a firewall
@@ -37,15 +39,21 @@ module.exports = {
     {
       name: "@electron-forge/maker-zip",
     },
+    new MakerNSIS(
     {
-      name: '@electron-forge/maker-squirrel',
-      config: {
-        setupIcon: `${ICON_FILE}.ico`,
-        certificateFile: './cert.pfx',
-        certificatePassword: process.env.CERTIFICATE_PASSWORD
-      }
+      getAppBuilderConfig: async () => ({
+        nsis: {
+          oneClick: false,
+          perMachine: false,
+          installerIcon: `${ICON_FILE}.ico`,
+          uninstallerIcon: `${ICON_FILE}.ico`,
+          allowToChangeInstallationDirectory: true,
+        },
+      }),
     },
-    {
+    ["win32"]
+  ),
+  {
       name: '@electron-forge/maker-dmg',
       config: (arch) => ({
         // it can also be a function taking the currently built arch
