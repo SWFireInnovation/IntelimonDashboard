@@ -21,6 +21,10 @@
     "forge": "forge.config.js"
   },
   "scripts": {
+    "sync-version": "node utils/version-sync.js",
+    "prestart": "npm run sync-version",
+    "prepackage": "npm run sync-version",
+    "premake": "npm run sync-version",
     "start": "electron-forge start",
     "make": "electron-forge make"
   },
