@@ -44,7 +44,7 @@ class WindowManager {
       }
     });
     win.on("unresponsive", () => {
-      console.error(`[WindowManager] ${this_win} window became unresponsive`)
+      console.error(`[WindowManager] ${this_win} window became unresponsive`);
     });
 
     this[this_win] = win;
@@ -53,9 +53,9 @@ class WindowManager {
   
   // Create the main window for the Shiny app
   createMain(url) {
-    let win = this._create("main", {this_destroy_onMake: ["loading"]})
+    const win = this._create("main", {this_destroy_onMake: ["loading"]});
     win.loadURL(url);
-    return win
+    return win;
   }
 
   // Create window while loading shiny app
@@ -64,13 +64,13 @@ class WindowManager {
       return this.loading;
     }
 
-    let preload = path.join(__dirname, "preload.js")
-    let loading_html = path.join(__dirname, "loading.html")
+    const preload = path.join(__dirname, "preload.js");
+    const loading_html = path.join(__dirname, "loading.html");
 
-    let win =  this._create("loading", { webpref_preload: preload })
-    win.loadFile(loading_html)
+    const win =  this._create("loading", { webpref_preload: preload });
+    win.loadFile(loading_html);
 
-    return win
+    return win;
   }
 
   setLoadingStatus(message) {

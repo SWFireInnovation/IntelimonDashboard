@@ -9,12 +9,13 @@ rlibs <- file.path(Sys.getenv("R_HOME"), "library")
 .libPaths(c(rlibs, .libPaths()))
 install.packages("renv", lib = rlibs, repos = "https://cloud.r-project.org")
 
-# install evertything locally into ./renv/library (default installs to system R library and puts links in renv dir)
+# install evertything locally into ./renv/library
+# (default installs to system R library and puts links in renv dir)
 options(renv.config.cache.symlinks = FALSE)
 # 4.4.0 binaries are gone, install from source
 options(renv.config.ppm.enabled = FALSE)
 options(pkgType = "source")
-# SSL certificate errors behind firewalls (and curl not always installed)-- BYPASS!!!
+# SSL certificate errors behind firewalls (curl not always installed)- BYPASS!!
 Sys.setenv(R_LIBCURL_SSL_REVOKE_BEST_EFFORT = "TRUE")
 options(download.file.method = "libcurl")
 

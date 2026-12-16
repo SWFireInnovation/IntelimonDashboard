@@ -13,7 +13,7 @@ const ICON_DIR = path.resolve(__dirname, "../shiny/app/static/images");
 const ICON_FILE = path.join(ICON_DIR, "icon");
 
 // Paths to shiny, R, and renv
-const SHINY_app_dir_part = "../shiny"
+const SHINY_app_dir_part = "../shiny";
 const SHINY_APP_DIR = path.resolve(__dirname, SHINY_app_dir_part);
 const R_dir_part = "r-portable";
 const R_DIR = path.resolve(__dirname, R_dir_part);
@@ -24,15 +24,15 @@ const Rscript = path.join(
     ? "Rscript.exe"
     : "Rscript");
 const renvlock = path.join(SHINY_APP_DIR, "./renv.lock");
-const RENV_part_path_lib = path.join("renv", "library")
+const RENV_part_path_lib = path.join("renv", "library");
 const RENV_PATHS_LIBRARY = path.join(SHINY_APP_DIR, RENV_part_path_lib);
 
 // development folders to exclude from build
-let find_dirs =(parent_dir, sub_dir_list) => sub_dir_list.map(
+const find_dirs =(parent_dir, sub_dir_list) => sub_dir_list.map(
   (d) => new RegExp(`^/${parent_dir}.+/${d}(/|$)`)
 );
 const R_DEV_DIRS = ["tests", "testthat", "doc", "demo", "demo_apps", "examples", "vignettes", "html"];
-const rlibIgnores = find_dirs(`${R_dir_part}/library`, R_DEV_DIRS)
+const rlibIgnores = find_dirs(`${R_dir_part}/library`, R_DEV_DIRS);
 
 // Recursively remove R_DEV_DIRS from extraResources
 function getResourcesDir(outputPath, platform) {
@@ -137,9 +137,9 @@ module.exports = {
       execSync("powershell -File utils/taskkill.ps1", { stdio: "inherit", cwd: __dirname });
     },
     postPackage: async (forgeConfig, options) => {
-      const R_DEV_DIRS_SET = new Set(R_DEV_DIRS)
+      const R_DEV_DIRS_SET = new Set(R_DEV_DIRS);
       for (const outputPath of options.outputPaths) {
-        console.log(`${outputPath}`)
+        console.log(`${outputPath}`);
         const resourcesDir = getResourcesDir(outputPath, options.platform);
         if (!resourcesDir) continue;
 

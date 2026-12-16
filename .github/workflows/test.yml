@@ -14,9 +14,12 @@ on:
 permissions:
   contents: read
 jobs:
-  tests:
+  shiny_tests:
     name: Tests and lintr
     runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: ./shiny
     # clearly identify the paths that all steps need to use, as well as security tokens
     env:
       R_LIBS_USER: /home/runner/work/_temp/Library
@@ -79,6 +82,10 @@ jobs:
           sudo apt-get install --yes --no-install-recommends -o Dir::Cache::Archives="$APT_ARCHIVES" "${packages[@]}"
 
       # ----R installation environment----------------------------------------------
+      - name: Get R version from renv.lock
+        id: r-version
+        run: echo "version=$(jq -r '.R.Version' renv.lock)" >> "$GITHUB_OUTPUT"
+
       - name: Restore R cache
         id: cache-r-restore
         uses: actions/cache/restore@v5
@@ -90,7 +97,7 @@ jobs:
         if: steps.cache-r-restore.outputs.cache-hit != 'true'
         uses: r-lib/actions/setup-r@v2
         with:
-          r-version: renv
+          r-version: ${{ steps.r-version.outputs.version }}
 
       # always save if the cache is new (not reloaded)
       - name: Save R cache
@@ -99,7 +106,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: /opt/R
-          key: R-${{ runner.os }}-${{ hashFiles('renv.lock') }}
+          key: R-${{ runner.os }}-${{ steps.r-version.outputs.version }}
 
       - name: Restore renv cache
         id: cache-renv-restore
@@ -107,7 +114,7 @@ jobs:
         with:
           path: ${{ env.RENV_PATHS_ROOT}}
           # any change to renv.lock will replace the cache
-          key: renv-${{ runner.os }}-${{ hashFiles('renv.lock') }}
+          key: renv-${{ runner.os }}-${{ hashFiles('shiny/renv.lock') }}
           restore-keys: renv-${{ runner.os }}-
 
         # This step must always run, even on a renv cache hit: RENV_PATHS_ROOT only
@@ -185,10 +192,12 @@ jobs:
         shell: Rscript {0}
         run: |
           .libPaths(c(Sys.getenv("R_LIBS_USER"), .libPaths()))
+          electron_dirs <- c("../electron/src", "../electron/utils")
           renv::activate()
           rhino::lint_r()
+          rhino::lint_r(electron_dirs)
 
-      - name: Lint JavaScript
+      - name: Lint Shiny JavaScript
         if: always()
         shell: Rscript {0}
         run: |
@@ -232,8 +241,34 @@ jobs:
         if: github.ref_name == 'main'
         uses: cypress-io/github-action@v7
         with:
-          working-directory: .rhino # Created by earlier commands which use Node.js
+          working-directory: shiny/.rhino # Created by earlier commands which use Node.js
           start: npm run run-app
           project: ../tests
           wait-on: 'http://localhost:3333/'
           wait-on-timeout: 60
+  
+  electron_lint:
+    name: Electron Lint
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: ./electron
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7      
+      
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: electron/package-lock.json
+      
+      - name: Install Electron lint dependencies
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+        run: npm ci --allow-git=all
+            
+      - name: Lint Electron JavaScript
+        run: npm run lint
+

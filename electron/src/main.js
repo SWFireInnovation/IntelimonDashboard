@@ -62,7 +62,7 @@ class RunApp {
     await this.shiny.start({
       onUnexpectedExit: (err) => {
         console.error("[Shiny crashed after startup]", err);
-        this.shutdown({ errorMessage: `The Shiny server stopped unexpectedly.\n\n${err.message}`})
+        this.shutdown({ errorMessage: `The Shiny server stopped unexpectedly.\n\n${err.message}`});
       },
     });
 
@@ -102,7 +102,7 @@ class RunApp {
         console.error(`[Startup attempt ${attempt}] Process failed:`, err);
 
         if (attempt < retry.maxStartupAttempts) {
-          let retryDelay = getNextDelay(attempt, retry.baseDelayMs, retry.maxDelayMs, retry.backoffFactor)
+          const retryDelay = getNextDelay(attempt, retry.baseDelayMs, retry.maxDelayMs, retry.backoffFactor);
           this.windows.setLoadingStatus(`Start failed. Retrying in ${retryDelay}ms...`);
           await waitFor(retryDelay);
         }
@@ -119,7 +119,7 @@ class RunApp {
 process.env.APP_ENV = "electron";
 const config = loadConfig();
 
-const runapp = new RunApp(config)
+const runapp = new RunApp(config);
 runapp.killWin32Squirrel();
 
 app.whenReady().then(async () => {

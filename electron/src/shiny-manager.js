@@ -89,12 +89,12 @@ class ShinyManager {
             reject(err);
           }
         } else if (!this.stopping) {
-          onUnexpectedExit?.(err)
+          onUnexpectedExit?.(err);
         }
       });      
 
       // error or exit can occur before this.proc is assigned
-      this.proc = proc
+      this.proc = proc;
 
       // Resolve after successful start (but only if not already settled)
       setTimeout(() => {
@@ -123,7 +123,7 @@ class ShinyManager {
     } catch (err) {
       console.error("[ShinyManager.stop]", err);
     } finally {
-      console.log(`Shiny process (PID ${this.proc.pid}) killed successfully`)
+      console.log(`Shiny process (PID ${this.proc.pid}) killed successfully`);
       this.proc = null;
     }
   }

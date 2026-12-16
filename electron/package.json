@@ -26,13 +26,15 @@
     "prepackage": "npm run sync-version",
     "premake": "npm run sync-version",
     "start": "electron-forge start",
-    "make": "electron-forge make"
+    "make": "electron-forge make",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@electron-forge/cli": "^8.0.1",
     "@electron-forge/maker-dmg": "^8.0.1",
     "@electron-forge/maker-zip": "^8.0.1",
     "@felixrieseberg/electron-forge-maker-nsis": "^7.2.0",
-    "electron": "^45.5.0"
+    "electron": "^45.5.0",
+    "eslint": "^10.17.0"
   }
 }

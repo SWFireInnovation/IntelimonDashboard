@@ -7,14 +7,14 @@ function loadConfig() {
   const appPath = toFwdSlash(app.getAppPath());
   const rpath = toFwdSlash(path.join(appPath, "r-portable"));
   const shinyAppPath = toFwdSlash(path.join(appPath, "../shiny"));
-  const iconPath =  toFwdSlash(path.join(shinyAppPath, "./app/static/images/icon"))
+  const iconPath =  toFwdSlash(path.join(shinyAppPath, "./app/static/images/icon"));
 
   const host = "127.0.0.1";
 
   return Object.freeze({
     server: Object.freeze({
       host,
-      checkTimeoutMs: 3000,
+      checkTimeoutMs: 4000,
       startTimeoutMs: 10000,
     }),
     retry: Object.freeze({

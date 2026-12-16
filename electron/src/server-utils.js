@@ -26,10 +26,10 @@ async function waitFor(milliseconds) {
 async function waitForServer(url, options = {}) {
   const {
     maxAttempts = 10,
-    baseDelayMs = 2000,
+    baseDelayMs = 4000,
     maxDelayMs = 10000,
     backoffFactor = 1.5,
-    timeoutMs = 3000,
+    timeoutMs = 2000,
     onStatus = () => {},
   } = options;
 
@@ -50,13 +50,13 @@ async function waitForServer(url, options = {}) {
     }
   }  
 
-  onStatus(`Failed to connect to server ${maxAttempts} times. Goodbye`)
+  onStatus(`Failed to connect to server ${maxAttempts} times. Goodbye`);
   return false;
 }
 
 function getNextDelay(attempt, baseDelayMs, maxDelayMs, backoffFactor) {
-  const current_delay = baseDelayMs * Math.pow(backoffFactor, attempt)
-  return Math.min(current_delay, maxDelayMs)
+  const current_delay = baseDelayMs * Math.pow(backoffFactor, attempt);
+  return Math.min(current_delay, maxDelayMs);
 }
 
 function findFreePort(host = "127.0.0.1") {
