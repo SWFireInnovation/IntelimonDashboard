@@ -1,232 +1,137 @@
-// Copyright (c) 2018 Dirk Schumacher, Noam Ross, Rich FitzJohn
-// Copyright (c) 2025 Jinhwan Kim
 const { app, session } = require("electron");
-const os = require("os");
-const ErrorHandler = require("./error-handler");
-const ProcessManager = require("./process-manager"); // <-- import ProcessManager
-const ServerUtils = require("./server-utils"); // 추가
-const AppState = require("./app-state");
+const { loadConfig } = require("./config");
+const ShinyManager = require("./shiny-manager");
 const WindowManager = require("./window-manager");
+const { waitFor, waitForServer, getNextDelay } = require("./server-utils");
 
-process.env.APP_ENV = "electron";
-
-global.fetch = require('node-fetch');
-
-const AbortController = require('abort-controller');
-global.AbortController = AbortController;
-
-// Initialize global state
-const appState = new AppState();
-
-// 1. Start R process
-async function startShinyProcessWithState(appState) {
-  try {
-    const rShinyProcess = await ProcessManager.startShinyProcess(appState);
-    appState.setShinyProcess(rShinyProcess);
-    return true;
-  } catch (e) {
-    ErrorHandler.logError("startShinyProcessWithState", e);
-    return false;
-  }
-}
-
-// 2. Check if server is ready
-async function waitForServerReady(appState, strategy = "exponential") {
-  const url = appState.getServerUrl();
-  const statusCallback = (msg) => {
-    if (appState.loadingSplashScreen) {
-      appState.loadingSplashScreen.webContents.send(
-        "server-status-message",
-        msg
-      );
-    }
-  };
-  return await ServerUtils.waitForServerSmart(url, strategy, statusCallback);
-}
-
-// 3. Calculate retry delay
-function getRetryDelay(attempt, base = 2000, factor = 1.5, max = 10000) {
-  return Math.min(base * Math.pow(factor, attempt), max);
-}
-
-// 4. Terminate process and reset state
-async function cleanupShinyProcess(appState) {
-  await ProcessManager.killProcess(appState.rShinyProcess, "ShinyProcess");
-  appState.setShinyProcess(null);
-}
-
-// 5. Main retry loop for starting webserver
-async function tryStartWebserver(
-  attempt,
-  progressCallback,
-  onErrorStartup,
-  onErrorLater,
-  onSuccess
-) {
-  if (attempt > appState.config.maxRetryAttempts) {
-    await progressCallback({ attempt, code: "failed" });
-    await onErrorStartup();
-    return;
+// Run main app ///////////////////////////////////////////////////////////////////////////////////
+class RunApp {
+  constructor(config) {
+    this.config = config;
+    this.shiny = new ShinyManager(config);
+    this.windows = new WindowManager(config);
+    this.isShuttingDown = false;
   }
 
-  if (appState.rShinyProcess !== null) {
-    await onErrorStartup();
-    return;
-  }
-
-  await progressCallback({ attempt, code: "start" });
-
-  const started = await startShinyProcessWithState(appState);
-  if (!started) {
-    await progressCallback({ attempt, code: "process_failed" });
-    return tryStartWebserver(
-      attempt + 1,
-      progressCallback,
-      onErrorStartup,
-      onErrorLater,
-      onSuccess
-    );
-  }
-
-  const serverReady = await waitForServerReady(appState, "exponential");
-  if (serverReady) {
-    await progressCallback({ attempt, code: "success" });
-    onSuccess(appState.getServerUrl());
-    return;
-  }
-
-  const retryDelay = getRetryDelay(attempt);
-  await progressCallback({
-    attempt,
-    code: "notresponding",
-    message: `Server check attempt ${attempt} failed. Next delay: ${retryDelay}ms`,
-  });
-  await cleanupShinyProcess(appState);
-
-  await ServerUtils.waitFor(retryDelay);
-
-  return tryStartWebserver(
-    attempt + 1,
-    progressCallback,
-    onErrorStartup,
-    onErrorLater,
-    onSuccess
-  );
-}
-
-// Squirrel startup handling with better error handling
-// Handle Squirrel startup only on Windows
-const handleSquirrelStartup = () => {
-  if (os.platform() !== "win32") {
-    return false;
-  }
-  return ErrorHandler.handleSyncError(
-    "handleSquirrelStartup",
-    () => {
+  killWin32Squirrel() {
+    // Handle Windows Squirrel installer events before doing anything else
+    try {
       if (require("electron-squirrel-startup")) {
         app.quit();
-        ProcessManager.terminateRProcesses();
-        return true;
+        process.exit(0);
       }
-      return false;
-    },
-    false
-  );
-};
+    } catch (err) {
+      console.error("[Squirrel]", err);
+    }
+  }
 
-// Handle Squirrel events only on Windows
-if (handleSquirrelStartup()) {
-  // App is quitting due to squirrel event
-  process.exit(0);
+  applySecurityPolicies() {
+    session.defaultSession.webRequest.onHeadersReceived((_, callback) => {
+      callback({
+        responseHeaders: `
+          default-src 'none';
+          script-src 'self';
+          img-src 'self' data:;
+          style-src 'self';
+          font-src 'self';
+        `,
+      });
+    });
+
+    session.defaultSession.setPermissionRequestHandler((_1, _2, callback) => {
+      callback(false);
+    });
+  }
+
+  async shutdown({ errorMessage = null } = {}) {
+    if (this.isShuttingDown) return;
+    this.isShuttingDown = true;
+
+    console.log("Shutting down...");
+    await this.shiny.stop();
+    this.windows.destroyAll();
+
+    if (errorMessage) this.windows.displayError(errorMessage);
+
+    app.quit();
+  }
+
+  async launchShiny() {
+    const { server, retry } = this.config;
+
+    await this.shiny.start({
+      onUnexpectedExit: (err) => {
+        console.error("[Shiny crashed after startup]", err);
+        this.shutdown({ errorMessage: `The Shiny server stopped unexpectedly.\n\n${err.message}`})
+      },
+    });
+
+    const server_ready = await waitForServer(this.shiny.url, {
+      maxAttempts: retry.maxPollAttempts,
+      baseDelayMs: retry.baseDelayMs,
+      maxDelayMs: retry.maxDelayMs,
+      backoffFactor: retry.backoffFactor,
+      timeoutMs: server.checkTimeoutMs,
+      onStatus: (msg) => this.windows.setLoadingStatus(msg),
+    });
+
+    if (!server_ready) {
+      throw new Error("Shiny server did not respond to health checks");
+    }
+  }
+
+  async startShinyWithRetries() {
+    const { retry } = this.config;
+
+    for (let attempt = 1; attempt <= retry.maxStartupAttempts; attempt++) {
+      if (this.isShuttingDown) return;
+
+      // 1. Try to start shiny
+      this.windows.setLoadingStatus(`Starting R server (attempt ${attempt})...`);
+      try {
+        await this.launchShiny();
+        if (this.isShuttingDown) return;
+        this.windows.createMain(this.shiny.url);
+        return;
+
+      } catch (err) {
+        this.shiny.stop();
+
+        if (this.isShuttingDown) return;
+        
+        console.error(`[Startup attempt ${attempt}] Process failed:`, err);
+
+        if (attempt < retry.maxStartupAttempts) {
+          let retryDelay = getNextDelay(attempt, retry.baseDelayMs, retry.maxDelayMs, retry.backoffFactor)
+          this.windows.setLoadingStatus(`Start failed. Retrying in ${retryDelay}ms...`);
+          await waitFor(retryDelay);
+        }
+      }
+    }
+
+    await this.shutdown({ errorMessage:"Failed to start the Shiny server after multiple attempts."});
+  }
 }
 
-// Application bootstrap
-app.on("ready", async () => {
-  // Set a content security policy
-  session.defaultSession.webRequest.onHeadersReceived((_, callback) => {
-    callback({
-      responseHeaders: `
-        default-src 'none';
-        script-src 'self';
-        img-src 'self' data:;
-        style-src 'self';
-        font-src 'self';
-    `,
-    });
-  });
+///////////////////////////////////////////////////////////////////////////////////////////////////
 
-  session.defaultSession.setPermissionRequestHandler((_1, _2, callback) => {
-    callback(false);
-  });
+// Signal to R that it is running in electron and NOT on a server
+process.env.APP_ENV = "electron";
+const config = loadConfig();
 
-  // Use WindowManager for window and splash screen creation
-  const createWindow = (shinyUrl) =>
-    WindowManager.createWindow(appState, shinyUrl);
-  const createLoadingSplashScreen = () =>
-    WindowManager.createLoadingSplashScreen(appState);
-  const createErrorScreen = () => WindowManager.createErrorScreen(appState);
+const runapp = new RunApp(config)
+runapp.killWin32Squirrel();
 
-  createLoadingSplashScreen();
-
-  // Emit events to the splash screen
-  const emitSpashEvent = async (event, data) => {
-    try {
-      await appState.loadingSplashScreen.webContents.send(event, data);
-    } catch (e) {
-      console.error("Error emitting splash event:", e);
-    }
-  };
-
-  // Callback for progress updates
-  const progressCallback = async (event) => {
-    await emitSpashEvent("start-webserver-event", event);
-
-    if (event && event.message) {
-      await emitSpashEvent("server-status-message", event.message);
-    }
-  };
-
-  // Callback for errors after startup
-  const onErrorLater = async () => {
-    if (!appState.mainWindow) {
-      return;
-    }
-    createErrorScreen();
-    await appState.errorSplashScreen.show();
-    appState.mainWindow.destroy();
-  };
-
-  // Callback for errors during startup
-  const onErrorStartup = async () => {
-    await ServerUtils.waitFor(appState.config.serverStartTimeout); // TODO: hack, only emit if the loading screen is ready
-    await emitSpashEvent("failed");
-  };
+app.whenReady().then(async () => {
+  runapp.applySecurityPolicies();
+  runapp.windows.createLoading();
 
   try {
-    await tryStartWebserver(
-      0,
-      progressCallback,
-      onErrorStartup,
-      onErrorLater,
-      (url) => {
-        createWindow(url);
-        appState.loadingSplashScreen.destroy();
-        appState.setLoadingSplashScreen(null);
-        appState.mainWindow.show();
-      }
-    );
-  } catch (e) {
-    console.error("Error starting webserver:", e);
-    await emitSpashEvent("failed");
+    await runapp.startShinyWithRetries();
+  } catch (err) {
+    console.error("[Fatal startup error]", err);
+    runapp.windows.displayError();
   }
 });
 
-app.on("window-all-closed", async () => {
-  appState.setShutdown(true);
-
-  await ProcessManager.terminateRProcesses();
-
-  console.log("Shutting down...");
-  await appState.cleanup();
-  app.quit();
-});
+app.on("window-all-closed", () => runapp.shutdown());

@@ -1,115 +1,76 @@
-const ErrorHandler = require("./error-handler");
+const net = require("net");
 
-class ServerUtils {
-  static async checkServerStatus(url, timeout = 3000) {
-    return ErrorHandler.handleAsyncError(
-      "ServerUtils.checkServerStatus",
-      async () => {
-        const AbortControllerClass =
-          global.AbortController || require('abort-controller');
-        const controller = new AbortControllerClass();
-        const timeoutId = setTimeout(() => controller.abort(), timeout);
+async function isServerUp (url, timeoutMS = 3000) {
+  const controller = new AbortController();
+  const abortTimer = setTimeout(() => controller.abort(), timeoutMS);
 
-        try {
-          const res = await fetch(url, {
-            method: "HEAD",
-            signal: controller.signal,
-          });
-          clearTimeout(timeoutId);
-          return res.status === 200;
-        } catch (error) {
-          clearTimeout(timeoutId);
-          throw error;
-        }
-      },
-      false
-    );
-  }
-
-  static async waitFor(milliseconds) {
-    return new Promise((resolve) => {
-      setTimeout(resolve, milliseconds);
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      signal: controller.signal,
     });
-  }
-
-  static async waitForServerWithExponentialBackoff(
-    url,
-    maxAttempts = 10,
-    initialDelay = 2000,
-    maxDelay = 10000,
-    backoffFactor = 1.5,
-    statusCallback = null
-  ) {
-    let currentDelay = initialDelay;
-
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      if (attempt > 1) {
-        await this.waitFor(currentDelay);
-      }
-
-      const isUp = await this.checkServerStatus(url);
-      if (isUp) {
-        const msg = `Server responded on attempt ${attempt} after ${currentDelay}ms delay`;
-        console.log(msg);
-        if (statusCallback) statusCallback(msg);
-        return true;
-      }
-
-      currentDelay = Math.min(currentDelay * backoffFactor, maxDelay);
-
-      const msg = `Server check attempt ${attempt}/${maxAttempts} failed. Next delay: ${currentDelay}ms`;
-      console.log(msg);
-      if (statusCallback) statusCallback(msg);
-    }
-
+    return res.status === 200;
+  } catch (error) {
     return false;
-  }
-
-  static async waitForServerWithJitter(
-    url,
-    maxAttempts = 10,
-    baseDelay = 100,
-    maxDelay = 3000
-  ) {
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      if (attempt > 1) {
-        const jitter = Math.random() * 0.3;
-        const delay = Math.min(
-          baseDelay * Math.pow(2, attempt - 2) * (1 + jitter),
-          maxDelay
-        );
-        await this.waitFor(delay);
-      }
-
-      const isUp = await this.checkServerStatus(url);
-      if (isUp) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  static async waitForServerSmart(
-    url,
-    strategy = "exponential",
-    statusCallback = null
-  ) {
-    switch (strategy) {
-      default:
-      case "exponential":
-        return await this.waitForServerWithExponentialBackoff(
-          url,
-          10,
-          2000,
-          10000,
-          1.5,
-          statusCallback
-        );
-      case "jitter":
-        return await this.waitForServerWithJitter(url);
-    }
+  } finally {
+    clearTimeout(abortTimer);
   }
 }
 
-module.exports = ServerUtils;
+async function waitFor(milliseconds) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+}
+
+async function waitForServer(url, options = {}) {
+  const {
+    maxAttempts = 10,
+    baseDelayMs = 2000,
+    maxDelayMs = 10000,
+    backoffFactor = 1.5,
+    timeoutMs = 3000,
+    onStatus = () => {},
+  } = options;
+
+  let nextDelay = baseDelayMs;
+  let lastDelay = 0;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (await isServerUp(url, timeoutMs)) {
+      onStatus(`Server responded on attempt ${attempt} after ${lastDelay/1000}sec delay`);
+      return true;
+    }
+    lastDelay = nextDelay;
+
+    if (attempt < maxAttempts) {
+      onStatus(`Server check attempt ${attempt}/${maxAttempts} failed. Retrying in: ${nextDelay/1000}sec`);
+      await waitFor(nextDelay);
+      nextDelay = getNextDelay(attempt, baseDelayMs, maxDelayMs, backoffFactor);
+    }
+  }  
+
+  onStatus(`Failed to connect to server ${maxAttempts} times. Goodbye`)
+  return false;
+}
+
+function getNextDelay(attempt, baseDelayMs, maxDelayMs, backoffFactor) {
+  const current_delay = baseDelayMs * Math.pow(backoffFactor, attempt)
+  return Math.min(current_delay, maxDelayMs)
+}
+
+function findFreePort(host = "127.0.0.1") {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.unref();
+    server.on("error", reject);
+
+    server.listen(0, host, () => {
+      const { port } = server.address();
+      server.close((err) => (err ? reject(err) : resolve(port)));
+    });
+  });
+}
+
+
+module.exports = { waitFor, isServerUp, waitForServer, findFreePort, getNextDelay };
