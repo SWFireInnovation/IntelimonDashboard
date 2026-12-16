@@ -15,6 +15,9 @@ class RunApp {
 
   killWin32Squirrel() {
     // Handle Windows Squirrel installer events before doing anything else
+    const isSquirrelMaker = process.argv.some((arg) => arg.startsWith("--squirrel-"));
+    if (!isSquirrelMaker) return;
+
     try {
       if (require("electron-squirrel-startup")) {
         app.quit();

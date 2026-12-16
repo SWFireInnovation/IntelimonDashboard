@@ -17,7 +17,8 @@ fi
 
 # Define the R version explicitly
 # Chosen for compatibility with specific dependencies
-R_VERSION="4.4.0"
+
+R_VERSION=$(grep -m1 '"Version":' ../shiny/renv.lock | sed -E 's/.*"Version": *"([^"]+)".*/\1/')
 R_DIR="r-portable"
 
 mkdir -p "$R_DIR"
@@ -52,7 +53,7 @@ if [ "$OS_TYPE" = "macos" ]; then
 elif [ "$OS_TYPE" = "windows" ]; then
     # Windows installation
     R_WIN_VERSION="${R_VERSION//./}" # Remove dots from version number
-    R_WIN_URL="https://cloud.r-project.org/bin/windows/base/old/4.4.0/R-4.4.0-win.exe"
+    R_WIN_URL="https://cloud.r-project.org/bin/windows/base/old/${R_VERSION}/R-${R_VERSION}-win.exe"
 
     echo "Installing R version: $R_VERSION for Windows"
 
