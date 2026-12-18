@@ -3,6 +3,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const makerNsisPkg = require("@felixrieseberg/electron-forge-maker-nsis");
 const MakerNSIS = makerNsisPkg.MakerNSIS || makerNsisPkg.default || makerNsisPkg;
+const {getResourcesDir, pruneDevDirs} = require('./utils/build-tools')
 
 // Build environment definitions
 // necessary to build inside a firewall
@@ -34,36 +35,7 @@ const find_dirs =(parent_dir, sub_dir_list) => sub_dir_list.map(
 const R_DEV_DIRS = ["tests", "testthat", "doc", "demo", "demo_apps", "examples", "vignettes", "html"];
 const rlibIgnores = find_dirs(`${R_dir_part}/library`, R_DEV_DIRS);
 
-// Recursively remove R_DEV_DIRS from extraResources
-function getResourcesDir(outputPath, platform) {
-  if (platform === "darwin") {
-    const appBundle = fs.readdirSync(outputPath).find((f) => f.endsWith(".app"));
-    return appBundle
-      ? path.join(outputPath, appBundle, "Contents", "Resources")
-      : null;
-  }
-  return path.join(outputPath, "resources");
-}
-
-function pruneDevDirs(dir, exclude) {
-  if (!fs.existsSync(dir)) return 0;
-  let removed = 0;
-
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const fullPath = path.join(dir, entry.name);
-
-    if (exclude.has(entry.name)) {
-      fs.rmSync(fullPath, { recursive: true, force: true });
-      removed++;
-    } else {
-      removed += pruneDevDirs(fullPath, exclude);
-    }
-  }
-  return removed;
-}
-
-
+///////// module config ///////////////////////////////////////////////////////////////////////////
 module.exports = {
   packagerConfig: {
     icon: ICON_FILE,
@@ -134,7 +106,9 @@ module.exports = {
       }
     },
     prePackage: async () => {
-      execSync("powershell -File utils/taskkill.ps1", { stdio: "inherit", cwd: __dirname });
+      if (process.platform === "win32") {
+        execSync("powershell -File utils/taskkill.ps1", { stdio: "inherit", cwd: __dirname });
+      }
     },
     postPackage: async (forgeConfig, options) => {
       const R_DEV_DIRS_SET = new Set(R_DEV_DIRS);

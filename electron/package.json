@@ -21,7 +21,7 @@
     "forge": "forge.config.js"
   },
   "scripts": {
-    "sync-version": "node utils/version-sync.js",
+    "sync-version": "node ./utils/build-tools syncVersion",
     "prestart": "npm run sync-version",
     "prepackage": "npm run sync-version",
     "premake": "npm run sync-version",
