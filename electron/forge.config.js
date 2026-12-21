@@ -3,7 +3,9 @@ const path = require("node:path");
 const fs = require("node:fs");
 const makerNsisPkg = require("@felixrieseberg/electron-forge-maker-nsis");
 const MakerNSIS = makerNsisPkg.MakerNSIS || makerNsisPkg.default || makerNsisPkg;
-const {getResourcesDir, pruneDevDirs} = require('./utils/build-tools')
+
+const { getResourcesDir, pruneDevDirs } = require('./utils/build-tools');
+const { installR } = require('./utils/r-install-portable');
 
 // Build environment definitions
 // necessary to build inside a firewall
@@ -89,8 +91,7 @@ module.exports = {
 
       // install R and R libraries for packaging in build
       if (!fs.existsSync(R_DIR)) {
-        console.log("Installing portable R...");
-        execSync("bash utils/r-install-portable.sh", { stdio: "inherit", cwd: __dirname });
+        await installR({r_dir: R_DIR, renv_lock_file: renvlock});
       }
 
       const renvlast = path.join(SHINY_APP_DIR, "./.renv-last-build");
