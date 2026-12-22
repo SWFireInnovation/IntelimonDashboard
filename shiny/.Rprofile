@@ -1,12 +1,26 @@
-# Force all package installations to build from source
-options(pkgType = "source")
+Sys.setenv(
+  RSPM = "https://cloud.r-project.org",
+  RENV_CONFIG_REPOS_OVERRIDE = "https://cloud.r-project.org",
+  # install evertything locally into ./renv/library
+  # (default installs to system R library and puts links in renv dir)
+  RENV_CONFIG_CACHE_SYMLINKS = "FALSE",
+  # 4.4.0 binaries are gone, install from source
+  RENV_CONFIG_PPM_ENABLED = "FALSE",
+  # SSL certificate errors behind firewalls (curl not always installed)- BYPASS!!
+  R_LIBCURL_SSL_REVOKE_BEST_EFFORT = "TRUE",
+  # prevent unwanted temporary build folders for containers and virtual machines
+  RENV_CONFIG_INSTALL_TRANSACTIONAL = "FALSE"
+)
 
-if (file.exists("renv")) {
-  source("renv/activate.R")
-} else {
-  # The `renv` directory is automatically skipped when deploying with rsconnect.
-  message("No 'renv' directory found; renv won't be activated.")
-}
+options(
+  repos = c(CRAN = Sys.getenv(RSPM)),
+  # 4.4.0 binaries are gone, install from source
+  pkgType = "source",
+  # curl not always installed on windows
+  download.file.method = "libcurl"
+  )
+
+source("renv/activate.R")
 
 # Allow absolute module imports (relative to the app root).
 options(box.path = getwd())

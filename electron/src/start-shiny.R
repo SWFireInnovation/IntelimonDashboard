@@ -1,5 +1,3 @@
-.libPaths(c(Sys.getenv("R_LIBS"), Sys.getenv("RENV_PATHS_LIBRARY_ROOT")))
-
 # change working directory to the base shiny app
 shiny_dir <- Sys.getenv("RE_SHINY_PATH")
 if (!nzchar(shiny_dir) || !dir.exists(shiny_dir)) {
@@ -7,11 +5,19 @@ if (!nzchar(shiny_dir) || !dir.exists(shiny_dir)) {
 }
 setwd(shiny_dir)
 
-Sys.setenv(RENV_CONFIG_AUTOLOADER_ENABLED = "FALSE")
+# Disable dev-only runtime overhead before loading renv
+Sys.setenv(
+  RENV_CONFIG_SANDBOX_ENABLED = "FALSE",
+  RENV_CONFIG_SYNCHRONIZED_CHECK = "FALSE",
+  RENV_CONFIG_SHIMS_ENABLED = "FALSE"
+)
+
+# Natively resolves shiny/renv/library/<os>/R-X.Y/<arch> and sets .libPaths()
+renv::load(project = shiny_dir)
+
 options(
   # setup box
   box.path = shiny_dir,
-  languageserver.parser_hooks = list("box::use" = box.lsp::box_use_parser),
   # set url
   shiny.host = Sys.getenv("RE_SHINY_HOST", unset = "127.0.0.1"),
   shiny.port = as.integer(Sys.getenv("RE_SHINY_PORT", unset = "1124"))

@@ -27,8 +27,7 @@ const Rscript = path.join(
     ? "Rscript.exe"
     : "Rscript");
 const renvlock = path.join(SHINY_APP_DIR, "./renv.lock");
-const RENV_part_path_lib = path.join("renv", "library");
-const RENV_PATHS_LIBRARY = path.join(SHINY_APP_DIR, RENV_part_path_lib);
+const RENV_PATHS_LIBRARY = path.join(SHINY_APP_DIR, "renv", "library");
 
 // development folders to exclude from build
 const find_dirs =(parent_dir, sub_dir_list) => sub_dir_list.map(
@@ -100,9 +99,9 @@ module.exports = {
       const renvlockText = fs.readFileSync(renvlock, "utf8");
       if (!fs.existsSync(RENV_PATHS_LIBRARY) || renvlastText !== renvlockText) {
         console.log("Restoring renv library...");
-        execSync(`"${Rscript}" --vanilla ./utils/r-build-library.R "${SHINY_APP_DIR}" "${RENV_PATHS_LIBRARY}"`, {
-          stdio: "inherit", cwd: __dirname,
-        });
+        execSync(`"${Rscript}" -e "renv::restore(prompt = FALSE, clean = FALSE)"`, 
+          {stdio: "inherit", cwd: SHINY_APP_DIR, }
+        );
         fs.writeFileSync(renvlast, renvlockText);
       }
     },

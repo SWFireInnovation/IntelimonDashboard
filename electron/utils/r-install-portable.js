@@ -146,6 +146,7 @@ async function installR({r_dir = "r-portable", renv_lock_file = "../shiny/renv.l
     fs.rmSync(R_DIR, {recursive: true, force: true});
     throw err;
   } finally {
+    console.log("R-portable successfully installed for building Electron app")
     process.chdir(electron_cwd);
   }
 }

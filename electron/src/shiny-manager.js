@@ -55,7 +55,6 @@ class ShinyManager {
             R_HOME_DIR: paths.rpath,
             R_HOME: paths.rpath,
             R_LIBS:paths.libPath,
-            RENV_PATHS_LIBRARY_ROOT: paths.renvLibPath,
           },
           stdio: ["ignore", "pipe", "pipe"],
         }

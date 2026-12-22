@@ -34,7 +34,6 @@ function loadConfig() {
       shinyAppPath,
       libPath: toFwdSlash(path.join(rpath, "library")),
       rscript: toFwdSlash(path.join(rpath, "bin", "Rscript")),
-      renvLibPath: toFwdSlash(path.join(shinyAppPath, "renv/library")),
       startScript: toFwdSlash(path.join(appPath, "src", "start-shiny.R")),
       icon: iconPath,
     }),
