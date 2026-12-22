@@ -13,7 +13,7 @@ Sys.setenv(
 )
 
 options(
-  repos = c(CRAN = Sys.getenv(RSPM)),
+  repos = c(CRAN = Sys.getenv("RSPM")),
   # 4.4.0 binaries are gone, install from source
   pkgType = "source",
   # curl not always installed on windows

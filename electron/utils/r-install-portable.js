@@ -105,6 +105,7 @@ async function installWindows(rVersion) {
 async function installLinux(rVersion) {
   console.log(`Installing R version: ${rVersion} for Linux (Ubuntu) (local build)`);
   const rMajor = rVersion.split(".")[0];
+  const tarball = `\R-${rVersion}.tar.gz`;
   await downloadFile(`https://cran.rstudio.com/src/base/R-${rMajor}/R-${rVersion}.tar.gz`, tarball);
 
   run(`tar -xzvf ${tarball}`);
@@ -123,7 +124,7 @@ async function installLinux(rVersion) {
 }
 
 async function installR({r_dir = "r-portable", renv_lock_file = "../shiny/renv.lock"} = {}) {
-  const rVersion = getRversion(renv_lock_file);
+  const rVersion = getRversion({ renv_lock_file });
 
   const electron_cwd = process.cwd();
   const R_DIR = path.resolve(r_dir);
@@ -153,8 +154,8 @@ async function installR({r_dir = "r-portable", renv_lock_file = "../shiny/renv.l
 
 if (require.main === module) {
   installR({
-    rDir: path.resolve(__dirname, "..", "r-portable"),
-    lockfilePath: path.resolve(__dirname, "../../shiny/renv.lock"),
+    r_dir: path.resolve(__dirname, "..", "r-portable"),
+    renv_lock_file: path.resolve(__dirname, "../../shiny/renv.lock"),
   }).catch((err) => {
     console.error(err);
     process.exit(1);
