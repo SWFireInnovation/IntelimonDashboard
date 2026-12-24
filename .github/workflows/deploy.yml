@@ -14,7 +14,8 @@ on:
       - closed
 
   # allow manual triggers for testing and debug.
-  workflow_dispatch:inputs:
+  workflow_dispatch:
+    inputs:
       skip_checks:
         description: "Skip version/tag checks and tests (run build_electron only)"
         type: boolean
