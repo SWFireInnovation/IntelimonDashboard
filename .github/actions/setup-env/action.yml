@@ -43,6 +43,11 @@ runs:
       with:
         path: C:\rtools${{ steps.r-version.outputs.rtools_ver }}
         key: rtools-${{ runner.os }}-${{ steps.r-version.outputs.rtools_ver }}
+        
+    - name: Export RTOOLS_HOME on cache hit (Windows)
+      if: runner.os == 'Windows' && steps.rtools-cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: echo "RTOOLS${{ steps.r-version.outputs.rtools_ver }}_HOME=C:\\rtools${{ steps.r-version.outputs.rtools_ver }}" >> "$GITHUB_ENV"
 
     - name: Restore apt cache (Linux)
       if: runner.os == 'Linux'
@@ -77,11 +82,6 @@ runs:
 
     # --- Save environment to cache --------------------------------------------
     #...Windows..............
-    - name: Export RTOOLS_HOME on cache hit (Windows)
-      if: runner.os == 'Windows' && steps.rtools-cache.outputs.cache-hit == 'true'
-      shell: bash
-      run: echo "RTOOLS${{ steps.r-version.outputs.rtools_ver }}_HOME=C:\\rtools${{ steps.r-version.outputs.rtools_ver }}" >> "$GITHUB_ENV"
-
     - name: Save Rtools cache (Windows)
       if: always() && runner.os == 'Windows' && steps.rtools-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v5
