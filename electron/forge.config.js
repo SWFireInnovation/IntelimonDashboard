@@ -6,6 +6,7 @@ const MakerNSIS = makerNsisPkg.MakerNSIS || makerNsisPkg.default || makerNsisPkg
 
 const { getResourcesDir, pruneDevDirs } = require('./utils/build-tools');
 const { installR } = require('./utils/r-install-portable');
+const { installRLibrary } = require('../utils/bootstrap')
 
 // Build environment definitions
 // necessary to build inside a firewall
@@ -99,9 +100,7 @@ module.exports = {
       const renvlockText = fs.readFileSync(renvlock, "utf8");
       if (!fs.existsSync(RENV_PATHS_LIBRARY) || renvlastText !== renvlockText) {
         console.log("Restoring renv library...");
-        execSync(`"${Rscript}" -e "renv::restore(prompt = FALSE, clean = FALSE)"`, 
-          {stdio: "inherit", cwd: SHINY_APP_DIR, }
-        );
+        installRLibrary(SHINY_APP_DIR, Rscript);
         fs.writeFileSync(renvlast, renvlockText);
       }
     },

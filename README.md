@@ -44,7 +44,9 @@ The app is organized as a series of tabs that follow a typical workflow:
 [https://intelimon-dashboard.nrp-nautilus.io/](https://intelimon-dashboard.nrp-nautilus.io/)
 
 ### Compiled desktop app
-This feature is still in development, but is part of near-term planning.
+This feature is still in development, but is part of near-term planning. All future releases will 
+have binaries attached to the release:
+[https://github.com/SWFireInnovation/IntelimonDashboard/releases](https://github.com/SWFireInnovation/IntelimonDashboard/releases)
 
 This is the intended way for private datasets to be viewed and analyzed in the tool.
 
@@ -55,41 +57,12 @@ This is currently the only way to view or analyze private datasets in the tool.
 Compiling R packages from source will be necessary for multiple packages.
 
 * R 4.4.0 (newer version untested)
-* renv
 * The key to decrypt the IntELiMon API address (see below)
+* Node.JS
 * Compiler for R packages
   * Windows- RTools 4.4.x
   * OSx- XTools
-    * `brew` recommended for OS dependencies
-      * libpng
-      * cairo 
-      * pkg-config
-      * fribidi
-      * harfbuzz
-      * freetype
-      * libjpeg
-      * gdal
-      * geos
-      * proj
-      * tbb
-      * sqlite
-      * jpeg
-      * svglite
-      * udunits
   * Unbuntu
-    * `apt-get` recommended for OS dependencies
-      * libgdal-dev
-      * libgeos-dev
-      * libproj-dev
-      * libsqlite3-dev
-      * gdal-bin
-      * pandoc
-      * libudunits2-dev
-      * libharfbuzz-dev
-      * libfribidi-dev
-      * libfreetype6-dev
-      * libpng-dev
-      * libarchive-dev
 
 #### Installation
 
@@ -98,11 +71,13 @@ Compiling R packages from source will be necessary for multiple packages.
 ```bash
 git clone https://github.com/SWFireInnovation/IntelimonDashboard.git
 ```
-3. Open an R consol in the `/IntelimonDashboard` directory
-3. Restore the R environment (`renv`)
-```r
-renv::restore()
+3. Open a terminal in the `/IntelimonDashboard` directory
+3. Install all dependencies: OS specific, R-Libraries, Node.JS packages
+```bash
+node ./utils/bootstrap
 ```
+`./utils/bootstrap.js` is the single source of all dependencies. R, R-compiler (RTools or XTools), 
+and Node.JS must be installed, or bootsrap will return a warning.
 
 #### Decrypting the API url
 The publicly available data is downloaded from an API. The API url is encrypted for security. The app 
@@ -119,9 +94,17 @@ Contact the repository owners to get the decryption key.
 From any R console:
 
 ```r
+setwd("./shiny")
 rhino::app()
 ```
 
+#### Compiling the desktop app
+After installation (described above) is complete:
+
+```bash
+IntelimonDashboard$ cd ./electron
+electron$ npm run make
+```
 ### Running locally (compiled or source)
 On startup, the local version will always try to download a list of publicly available scans through the API. 
 This assumes a working web connection.
@@ -162,13 +145,21 @@ A detailed explanation of conventions used in this code is documented in `AGENTS
 
 File structure:
 ```bash
-app/
-  main.R          # app entry point and navbar
-  logic/          # Shiny-independent code (data, statistics, reports)
-  view/           # Shiny modules, prefixed by type, one per tab, widget, card, etc.
-  static/help/    # Markdown help pages shown in the Help tab
-electron/         # The Node.JS Electron wrapper for the desktop app
-tests/            # unit tests
+utils/              # necessary tools for setting the environment for development
+shiny/              # R code for the shiny app
+  renv.lock         # JSON maintinging all R libraries and their versions
+  app.R             # script to run the siny app
+  tests/            # unit tests
+  app/
+    main.R          # app entry point and navbar
+    logic/          # Shiny-independent code (data, statistics, reports)
+    view/           # Shiny modules, prefixed by type, one per tab_*, widget_*, card_*, etc.
+    static/help/    # Markdown help pages shown in the Help tab
+electron/           # The Node.JS Electron wrapper for the desktop app
+  package.json      # File defining this node project, referenced by `npm`
+  forge.config.js   # File defining Electron configuration and build process
+  src/              # Modules used to run the desktop app (open a browser window and run the shiny app inside it)
+  utils/            # Modules run during the build process
 ```
 
 ## Citing

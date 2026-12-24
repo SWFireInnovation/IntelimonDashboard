@@ -1,6 +1,6 @@
 
 // Install portable R for build environment and distribution with Electron app
-// Derived from r.sh in the nhyris app
+// Derived from r.sh in the nhyris package
 // https://github.com/jahnen/nhyris
 // https://blog.jahnen.io/nhyris/
 // # Copyright (c) 2018 Dirk Schumacher, Noam Ross, Rich FitzJohn
@@ -162,4 +162,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { installR };
+module.exports = { installR,  getRversion };

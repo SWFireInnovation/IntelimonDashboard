@@ -22,7 +22,7 @@ jobs:
         working-directory: ./shiny
     # clearly identify the paths that all steps need to use, as well as security tokens
     env:
-      RENV_PATHS_ROOT: /home/runner/work/_temp/renv
+      RENV_PATHS_ROOT: ${{ runner.temp }}/renv
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       API_PATH_KEY: ${{ secrets.API_PATH_KEY }}
       # apt downloads .deb files here instead of root-owned /var/cache/apt/archives,
@@ -32,67 +32,25 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v7
 
-      # restore previously downloaded .deb files (not installed packages)
-      - name: Restore apt cache
-        id: cache-apt-restore
-        uses: actions/cache/restore@v5
-        with:
-          path: ${{ env.APT_ARCHIVES }}
-          # current configuration will create a new cache every time test.yml changes.
-          key: apt-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml') }}
-
-      # Always runs: the apt cache only holds downloaded .deb files, so packages
-      # still need installing on a cache hit (they just skip the download).
-      - name: Setup system dependencies
-        # terra requires gdal and sql libraries
-        run: |
-          mkdir -p "$APT_ARCHIVES/partial"
-
-          # 1. Force the runner to bypass the broken Azure mirror
-          # to check the mirror file: `cat /etc/apt/apt-mirrors.txt`
-          sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
-          
-          # 2. Add aggressive timeout limits so it never hangs for an hour again (and avoids Microsoft's ipv6 errors)
-          sudo apt-get \
-            -o Acquire::ForceIPv4=true \
-            -o Acquire::http::Timeout="10" \
-            -o Acquire::ftp::Timeout="10" \
-            update
-    
-          packages=(
-            libgdal-dev
-            libgeos-dev
-            libproj-dev
-            libsqlite3-dev
-            gdal-bin
-            pandoc
-            libudunits2-dev
-            # textshaping (needed by svglite for SVG plot export)
-            libharfbuzz-dev
-            libfribidi-dev
-            libfreetype6-dev
-            libpng-dev
-            libarchive-dev
-          )
-          sudo apt-get install --yes --no-install-recommends -o Dir::Cache::Archives="$APT_ARCHIVES" "${packages[@]}"
+      # restore previously downloaded packages and setup the system environment
+      # also attempts to restore R from cache
+      - name: Setup system environment, restore from cache when possible
+        id: setup-env
+        uses: ./.github/actions/setup-env
 
       # ----R installation environment----------------------------------------------
-      - name: Get R version from renv.lock
-        id: r-version
-        run: echo "version=$(jq -r '.R.Version' renv.lock)" >> "$GITHUB_OUTPUT"
-
       - name: Restore R cache
         id: cache-r-restore
         uses: actions/cache/restore@v5
         with:
           path: /opt/R
-          key: R-${{ runner.os }}-${{ steps.r-version.outputs.version }}
+          key: R-${{ runner.os }}-${{ steps.r-version.outputs.r-version }}
 
       - name: Setup R
         if: steps.cache-r-restore.outputs.cache-hit != 'true'
         uses: r-lib/actions/setup-r@v2
         with:
-          r-version: ${{ steps.r-version.outputs.version }}
+          r-version: ${{ steps.r-version.outputs.r-version }}
 
       # always save if the cache is new (not reloaded)
       - name: Save R cache
@@ -101,59 +59,10 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: /opt/R
-          key: R-${{ runner.os }}-${{ steps.r-version.outputs.version }}
+          key: R-${{ runner.os }}-${{ steps.r-version.outputs.r-version }}
 
-      - name: Restore renv cache
-        id: cache-renv-restore
-        uses: actions/cache/restore@v5
-        with:
-          path: ${{ env.RENV_PATHS_ROOT}}
-          # any change to renv.lock will replace the cache
-          key: renv-${{ runner.os }}-${{ hashFiles('shiny/renv.lock') }}
-          restore-keys: renv-${{ runner.os }}-
-
-        # This step must always run, even on a renv cache hit: RENV_PATHS_ROOT only
-        # caches downloaded/built package files. renv::restore() is what actually
-        # links those files into this checkout's project library (renv/library/...),
-        # which is git-ignored and does not exist until restore() creates it. On a
-        # cache hit this is fast (linking, not downloading/compiling); on a cache
-        # miss it does the full install and "Save renv cache" below persists the
-        # result for next time. Note that .Rprofile controls the settings.
-      - name: Restore renv dependencies
-        shell: Rscript {0}
-        run: renv::restore(prompt = FALSE, clean = FALSE)
-
-      - name: Save renv cache
-        id: cache-renv-save
-        if: always() && steps.cache-renv-restore.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: ${{ env.RENV_PATHS_ROOT}}
-          # any change to renv.lock will replace the cache
-          key: renv-${{ runner.os }}-${{ hashFiles('shiny/renv.lock') }}
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26
-
-      # save the downloaded .deb files; apt ran as root, so hand them back to the
-      # runner user and drop apt's lock and partial-download dir before caching
-      - name: Prepare apt cache for saving
-        if: always() && steps.cache-apt-restore.outputs.cache-hit != 'true'
-        run: |
-          sudo chown -R "$(id -u):$(id -g)" "$APT_ARCHIVES"
-          rm -f "$APT_ARCHIVES/lock"
-          rm -rf "$APT_ARCHIVES/partial"
-
-      - name: Save apt cache
-        id: cache-apt-save
-        if: always() && steps.cache-apt-restore.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: ${{ env.APT_ARCHIVES }}
-          # current configuration will create a new cache every time test.yml changes.
-          key: apt-${{ runner.os }}-${{ hashFiles('.github/workflows/test.yml') }}
+      - name: Setup renv (R-libraries)
+        uses: ./.github/actions/setup-renv
 
       #-----Tests and linting----------------------------------------------------------
       - name: Lint R
@@ -236,7 +145,7 @@ jobs:
       - name: Install Electron lint dependencies
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
-        run: npm ci --allow-git=all
+        run: node ./utils/bootstrap.js installNodeDependencies
             
       - name: Lint Electron JavaScript
         run: npm run lint

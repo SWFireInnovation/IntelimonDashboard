@@ -1,0 +1,117 @@
+name: Setup OS deps, Node, and caches
+inputs:
+  node-version:
+    default: "26"
+runs:
+  using: composite
+  steps:
+    # ---Setup Node environment----------------------------------------------
+    - name: Setup Node
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        cache-dependency-path: electron/package-lock.json
+  
+    - name: Install Node packages via bootstrap.js      
+      shell: bash
+      with:
+        working-directory: ./electron
+      run: node ./utils/bootstrap.js installNodeDependencies
+
+    # --- Get R Versions--------------------------------------------------------    
+    - name: Get R version from renv.lock
+      id: r-version
+      shell: bash
+      run: |
+        VER=$(node -p "require('./shiny/renv.lock').R.Version")
+        RTOOLS_VER=$(node -p "require('./shiny/renv.lock').R.Version.split('.').slice(0,2).join('')")
+        echo "version=$VER" >> "$GITHUB_OUTPUT"
+        echo "rtools_ver=$RTOOLS_VER" >> "$GITHUB_OUTPUT"
+
+    # ---Restore cache----------------------------------------------------------    
+    - name: Restore Rtools cache (Windows)
+      if: runner.os == 'Windows'
+      id: rtools-cache
+      uses: actions/cache/restore@v5
+      with:
+        path: C:\rtools${{ steps.r-version.outputs.rtools_ver }}
+        key: rtools-${{ runner.os }}-${{ steps.r-version.outputs.rtools_ver }}
+
+    - name: Restore apt cache (Linux)
+      if: runner.os == 'Linux'
+      id: apt-cache
+      uses: actions/cache/restore@v5
+      with:
+        path: ${{ env.APT_ARCHIVES }}
+        key: apt-${{ runner.os }}-${{ hashFiles('utils/bootstrap.js') }}
+
+    - name: Restore Homebrew cache (macOS)
+      if: runner.os == 'macOS'
+      id: brew-cache
+      uses: actions/cache/restore@v5
+      with:
+        path: ~/Library/Caches/Homebrew
+        key: brew-${{ runner.os }}-${{ hashFiles('utils/bootstrap.js') }}
+
+    # --- Install system dependencies -----------------------------------------    
+    - name: Setup Rtools only (Windows)
+      if: runner.os == 'Windows' && steps.rtools-cache.outputs.cache-hit != 'true'
+      uses: r-lib/actions/setup-r@v2
+      with:
+        r-version: ${{ steps.r-version.outputs.version }}
+        install-r: false
+
+    - name: Install system dependencies via bootstrap.js
+      shell: bash
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: 1
+        HOMEBREW_NO_INSTALL_CLEANUP: 1
+      run: node ./utils/bootstrap.js installSysDependencies
+
+    # --- Save environment to cache --------------------------------------------
+    #...Windows..............
+    - name: Export RTOOLS_HOME on cache hit (Windows)
+      if: runner.os == 'Windows' && steps.rtools-cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: echo "RTOOLS${{ steps.r-version.outputs.rtools_ver }}_HOME=C:\\rtools${{ steps.r-version.outputs.rtools_ver }}" >> "$GITHUB_ENV"
+
+    - name: Save Rtools cache (Windows)
+      if: always() && runner.os == 'Windows' && steps.rtools-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: C:\rtools${{ steps.r-version.outputs.rtools_ver }}
+        key: rtools-${{ runner.os }}-${{ steps.r-version.outputs.rtools_ver }}
+
+    #...Linux................
+    # save the downloaded .deb files; apt ran as root, so hand them back to the
+    # runner user and drop apt's lock and partial-download dir before caching
+    - name: Prepare apt cache for saving (Linux)
+      if: always() && steps.cache-apt-restore.outputs.cache-hit != 'true'
+      run: |
+        sudo chown -R "$(id -u):$(id -g)" "$APT_ARCHIVES"
+        rm -f "$APT_ARCHIVES/lock"
+        rm -rf "$APT_ARCHIVES/partial"
+
+    - name: Save apt cache (Linux)
+      if: always() && runner.os == 'Linux' && steps.apt-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        sudo chown -R "$(id -u):$(id -g)" "$APT_ARCHIVES"
+        rm -f "$APT_ARCHIVES/lock"
+        rm -rf "$APT_ARCHIVES/partial"
+
+    - name: Persist apt cache (Linux)
+      if: always() && runner.os == 'Linux' && steps.apt-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: ${{ env.APT_ARCHIVES }}
+        key: apt-${{ runner.os }}-${{ hashFiles('utils/bootstrap.js') }}
+
+    #...MacOS................
+    - name: Save Homebrew cache (macOS)
+      if: always() && runner.os == 'macOS' && steps.brew-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: ~/Library/Caches/Homebrew
+        key: brew-${{ runner.os }}-${{ hashFiles('utils/bootstrap.js') }}

@@ -1,0 +1,36 @@
+name: Setup renv, and caches
+inputs:
+  rscript:
+    description: "Path to Rscript binary (defaults to system Rscript)"
+    default: "Rscript"
+runs:
+  using: composite
+  steps:
+    - name: Restore renv cache
+      id: cache-renv-restore
+      uses: actions/cache/restore@v5
+      with:
+        path: ${{ env.RENV_PATHS_ROOT}}
+        # any change to renv.lock will replace the cache
+        key: renv-${{ runner.os }}-${{ hashFiles('shiny/renv.lock') }}
+        restore-keys: renv-${{ runner.os }}-
+
+    # This step must always run, even on a renv cache hit: RENV_PATHS_ROOT only
+    # caches downloaded/built package files. renv::restore() is what actually
+    # links those files into this checkout's project library (renv/library/...),
+    # which is git-ignored and does not exist until restore() creates it. On a
+    # cache hit this is fast (linking, not downloading/compiling); on a cache
+    # miss it does the full install and "Save renv cache" below persists the
+    # result for next time. Note that .Rprofile controls the settings.
+    - name: Restore renv dependencies
+      shell: bash
+      run: node ./utils/bootstrap.js installRLibrary "${{ inputs.rscript }}"
+
+    - name: Save renv cache
+      id: cache-renv-save
+      if: always() && steps.cache-renv-restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: ${{ env.RENV_PATHS_ROOT}}
+        # any change to renv.lock will replace the cache
+        key: renv-${{ runner.os }}-${{ hashFiles('shiny/renv.lock') }}
