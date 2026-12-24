@@ -1,6 +1,6 @@
 
 // Install portable R for build environment and distribution with Electron app
-// Derived from r.sh in the nhyris package
+// Derived from r.sh in the nhyris package, adapted by Greg Cohn
 // https://github.com/jahnen/nhyris
 // https://blog.jahnen.io/nhyris/
 // # Copyright (c) 2018 Dirk Schumacher, Noam Ross, Rich FitzJohn
@@ -77,21 +77,31 @@ async function installMacOS(rVersion) {
 async function installWindows(rVersion) {
   console.log(`Installing R version: ${rVersion} for Windows`);
   const url = `https://cloud.r-project.org/bin/windows/base/old/${rVersion}/R-${rVersion}-win.exe`;
+  const rEXE = "R-installer.exe"
 
-  await downloadFile(url, "R-installer.exe");
+  await downloadFile(url, rEXE);
 
+  // natively, R-installer adds registires to the system and adds R to system path.
+  // innoextract runs R-installer without adjusting registry or path
   const innoDir = "innoextract_dir";
+  const innoZip = "innoextract.zip";
   if (!fs.existsSync(innoDir)) {
     await downloadFile(
       "https://constexpr.org/innoextract/files/innoextract-1.9-windows.zip",
-      "innoextract.zip"
+      innoZip
     );
     fs.mkdirSync(innoDir, { recursive: true });
-    // Windows 10/11 includes tar.exe, which handles .zip files natively
-    execFileSync("tar", ["-xf", "innoextract.zip", "-C", innoDir], { stdio: "inherit" });
-    rm("innoextract.zip");
+    const env = { ...process.env };
+    delete env.PSModulePath;
+    // exec*Sync() runs cmd.exe, to run powershell commands, pws.exe must be called
+    execFileSync(`Expand-Archive -LiteralPath '${innoZip}' -DestinationPath '${innoDir}' -Force -ErrorAction Stop`, {
+      shell: "powershell.exe",
+      stdio: "inherit",
+      env,}
+    );
+    rm(innoZip);
 
-    execFileSync(path.join(innoDir, "innoextract.exe"), ["--silent", "R-installer.exe"], {
+    execFileSync(path.join(innoDir, "innoextract.exe"), ["--silent", rEXE], {
       stdio: "inherit",
     });
 
@@ -99,7 +109,7 @@ async function installWindows(rVersion) {
     rm(innoDir);
   }
 
-  ["app", "R-installer.exe", "doc", "tests", "Tcl"].forEach(rm);
+  ["app", rEXE, "doc", "tests", "Tcl"].forEach(rm);
 }
 
 async function installLinux(rVersion) {
@@ -142,12 +152,13 @@ async function installR({r_dir = "r-portable", renv_lock_file = "../shiny/renv.l
     } else {
         throw new Error(`Unsupported platform: ${process.platform}`);
     }
+    console.log("R-portable successfully installed for building Electron app");
   } catch (err) {
+    console.log(`R-portable failed to install and exited with error: ${err}`)
     process.chdir(electron_cwd);
     fs.rmSync(R_DIR, {recursive: true, force: true});
     throw err;
   } finally {
-    console.log("R-portable successfully installed for building Electron app");
     process.chdir(electron_cwd);
   }
 }
