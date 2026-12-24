@@ -115,16 +115,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.ref  || github.ref_name }}
+      
       # variable ${{ runner.temp }} changes with each os in matrix, so cannot be defined for job
       # this sets it for all steps on this runner so it doesn't have to defined in each step's env.
       - name: Set env variable RENV_PATHS_ROOT for this runner
         shell: bash
         run: echo "RENV_PATHS_ROOT=${{ runner.temp }}/renv" >> "$GITHUB_ENV"
-
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.base.ref  || github.ref_name }}
-      
+        
       # restore previously downloaded packages and setup the system environment
       - name: Setup system environment, restore from cache when possible
         id: setup-env
