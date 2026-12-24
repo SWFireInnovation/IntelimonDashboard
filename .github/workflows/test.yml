@@ -16,7 +16,7 @@ permissions:
 jobs:
   shiny_tests:
     name: Tests and lintr
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ./shiny
@@ -33,7 +33,6 @@ jobs:
         uses: actions/checkout@v7
 
       # restore previously downloaded packages and setup the system environment
-      # also attempts to restore R from cache
       - name: Setup system environment, restore from cache when possible
         id: setup-env
         uses: ./.github/actions/setup-env

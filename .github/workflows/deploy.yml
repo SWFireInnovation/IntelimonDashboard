@@ -14,7 +14,11 @@ on:
       - closed
 
   # allow manual triggers for testing and debug.
-  workflow_dispatch:
+  workflow_dispatch:inputs:
+      skip_checks:
+        description: "Skip version/tag checks and tests (run build_electron only)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -34,6 +38,7 @@ jobs:
       TEST_PREFIX: "TEST_"
       BASE_REF: ${{ github.event.pull_request.base.ref  || github.ref_name }}
     needs: is_merged
+    if: inputs.skip_checks != true
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
@@ -56,7 +61,7 @@ jobs:
           fi
           
           # Prevent a test/dry-run flag from committing on main.
-          if [[ "$is_test" == "true" && "$BASE_REF" != "main" ]]; then
+          if [[ "$is_test" == "true" && "$BASE_REF" == "main" ]]; then
             echo "::error::version.yaml still has the $TEST_PREFIX marker on a PR into main. Remove it."
             exit 1
           fi
@@ -79,6 +84,7 @@ jobs:
           fi
   tests_pass:
     needs: is_new_version
+    if: inputs.skip_checks != true
     uses: ./.github/workflows/test.yml
     secrets: inherit
 
@@ -86,28 +92,86 @@ jobs:
   build_electron:
     name: Electron (${{ matrix.os }})
     needs: [tests_pass, is_new_version]
+    # Run if both tests have passed or if manually triggered and skipping all tests
+    # !cancelled() prevents skipped tests upstream from stopping this from running
+    if: >-
+      !cancelled() && (
+        (github.event_name == 'workflow_dispatch' && inputs.skip_checks == true) ||
+        (needs.tests_pass.result == 'success' && needs.is_new_version.result == 'success')
+      )
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: ./electron
+    env:
+      # apt downloads .deb files here instead of root-owned /var/cache/apt/archives,
+      # so actions/cache can restore into it without permission errors
+      APT_ARCHIVES: /tmp/apt-archives
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      # variable ${{ runner.temp }} changes with each os in matrix, so cannot be defined for job
+      # this sets it for all steps on this runner so it doesn't have to defined in each step's env.
+      - name: Set env variable RENV_PATHS_ROOT for this runner
+        shell: bash
+        run: echo "RENV_PATHS_ROOT=${{ runner.temp }}/renv" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.ref  || github.ref_name }}
+      
+      # restore previously downloaded packages and setup the system environment
+      - name: Setup system environment, restore from cache when possible
+        id: setup-env
+        uses: ./.github/actions/setup-env
 
-      # TODO: setup-r + renv restore, bundle portable R + Rhino app,
-      # setup-node, electron-builder, signing/notarization secrets.
-      - name: Placeholder build
-        run: echo "Electron build for ${{ needs.is_new_version.outputs.version }} on ${{ matrix.os }}"
+      # --- Restore from caches -----------------------------------------------
+      - name: Restore r-portable from cache
+        id: r-portable-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: electron/r-portable
+          key: r-portable-${{ runner.os }}-${{ steps.setup-env.outputs.r-version }}
+      
+      - name: Restore renv cache
+        id: renv-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.RENV_PATHS_ROOT }}
+          key: renv-${{ runner.os }}-${{ hashFiles('shiny/renv.lock') }}
+          restore-keys: renv-${{ runner.os }}-
+
+      - name: Electron build
+        env:
+          RENV_PATHS_ROOT: ${{ runner.temp }}/renv
+        run: |
+          echo "Electron build for ${{ needs.is_new_version.outputs.version || 'manual-test' }} on ${{ matrix.os }}"
+          npm run make
+
+      # --- Save caches -----------------------------------------------
+      - name: Cache r-portable
+        if: steps.r-portable-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: electron/r-portable
+          key: r-portable-${{ runner.os }}-${{ steps.setup-env.outputs.r-version }}
+
+      - name: Save renv cache
+        if: always() && env.RENV_PATHS_ROOT != '' && steps.renv-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.RENV_PATHS_ROOT }}
+          key: renv-${{ runner.os }}-${{ hashFiles('shiny/renv.lock') }}          
 
   # -- DEPLOY ----------------------------------------
   # only deploys/releases when binaries are built successfully
   deploy:
     name: tag and release app
-    if: needs.is_new_version.outputs.is_test != 'true'
+    if: github.event_name != 'workflow_dispatch' && needs.is_new_version.outputs.is_test != 'true'
     needs: [is_merged, is_new_version, tests_pass, build_electron]
     # this triggers a GitHub deployment
     environment: main

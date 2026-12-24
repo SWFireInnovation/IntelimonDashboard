@@ -100,7 +100,7 @@ module.exports = {
       const renvlockText = fs.readFileSync(renvlock, "utf8");
       if (!fs.existsSync(RENV_PATHS_LIBRARY) || renvlastText !== renvlockText) {
         console.log("Restoring renv library...");
-        installRLibrary(SHINY_APP_DIR, Rscript);
+        installRLibrary({ shinyDir: SHINY_APP_DIR, rscript: Rscript });
         fs.writeFileSync(renvlast, renvlockText);
       }
     },

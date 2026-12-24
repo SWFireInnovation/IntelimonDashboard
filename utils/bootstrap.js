@@ -124,7 +124,7 @@ async function installSysDependencies({ renv_lock_file = "./shiny/renv.lock"} = 
   if (process.platform === "darwin") {
     await installMacDependencies();
   } else if (process.platform === "win32") {
-    await checkWindowsBuildTools(renv_lock_file);
+    await checkWindowsBuildTools({ renv_lock_file });
   } else if (process.platform === "linux") {
     await installLinuxDependencies();
   } else {
@@ -138,20 +138,26 @@ function installNodeDependencies(electronDir = path.join(REPO_ROOT, "electron"))
   execSync("npm ci --allow-git=all", { stdio: "inherit", cwd: electronDir });
 }
 
+// rscript str allows a file path to a particular binary/exe/pkg/app. By default it is an Rscript int the system path
 function installRLibrary(
   { shinyDir = path.join(REPO_ROOT, "shiny"),
   rscript = process.env.RSCRIPT_BIN || "Rscript"
   } = {}
 ) {
   console.log("Installing R libraries from ./shiny/renv.lock");
-  if (!commandHasVersion(rscript)) {
-    throw new Error(`Rscript is not a valid executable in this environment: "${rscript}"`);
+
+  const rscript_full = (rscript.includes("/") || rscript.includes("\\"))
+    ? path.resolve(rscript)
+    : rscript;
+
+  if (commandHasVersion(rscript_full)) {
+    execSync(`"${rscript_full}" -e "renv::restore(prompt = FALSE, clean = FALSE)"`, {
+      stdio: "inherit",
+      cwd: shinyDir,
+    });
+  } else {
+    throw new Error(`Rscript is not a valid executable in this environment: "${rscript_full}"`);
   }
-  
-  execSync(`"${rscript}" -e "renv::restore(prompt = FALSE, clean = FALSE)"`, {
-    stdio: "inherit",
-    cwd: shinyDir,
-  });
 }
 
 function bootstrap() {
@@ -168,12 +174,20 @@ const commands = {
 };
 
 if (require.main === module) {
+  // convert keyword arguments to cunftions with positional arguments
+  const cliCommands = {
+    bootstrap: () => bootstrap(),
+    installSysDependencies: (renv_lock_file) => installSysDependencies({ renv_lock_file }),
+    installNodeDependencies: (electronDir) => installNodeDependencies(electronDir),
+    installRLibrary: (rscript, shinyDir) => installRLibrary({ rscript, shinyDir }),
+  };
+
   const [fnName = "bootstrap", ...args] = process.argv.slice(2);
-  if (!commands[fnName]) {
-    console.error(`Unknown command "${fnName}". Available: ${Object.keys(commands).join(", ")}`);
+  if (!cliCommands[fnName]) {
+    console.error(`Unknown command "${fnName}". Available: ${Object.keys(cliCommands).join(", ")}`);
     process.exit(1);
   }
-  Promise.resolve(commands[fnName](...args)).catch((err) => {
+  Promise.resolve(cliCommands[fnName](...args)).catch((err) => {
     console.error(err.message || err);
     process.exit(1);
   });
