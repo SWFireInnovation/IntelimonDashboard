@@ -6,7 +6,7 @@ const MakerNSIS = makerNsisPkg.MakerNSIS || makerNsisPkg.default || makerNsisPkg
 
 const { getResourcesDir, pruneDevDirs } = require('./utils/build-tools');
 const { installR } = require('./utils/r-install-portable');
-const { installRLibrary } = require('../utils/bootstrap')
+const { installRLibrary } = require('../utils/bootstrap');
 
 // Build environment definitions
 // necessary to build inside a firewall

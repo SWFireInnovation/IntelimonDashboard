@@ -145,7 +145,7 @@ jobs:
       - name: Install Electron lint dependencies
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
-        run: node ./utils/bootstrap.js installNodeDependencies
+        run: node ../utils/bootstrap.js installNodeDependencies
             
       - name: Lint Electron JavaScript
         run: npm run lint

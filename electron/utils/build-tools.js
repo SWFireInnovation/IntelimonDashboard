@@ -12,7 +12,7 @@ function getYmlVersion (version_yml = "../../version.yml") {
   }
 
   const version =  match[1];
-  return version
+  return version;
 }
 
 function getPkgJSON (pkgjson = "../package.json") {

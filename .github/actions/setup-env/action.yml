@@ -27,12 +27,13 @@ runs:
     # --- Get R Versions--------------------------------------------------------    
     - name: Get R version from renv.lock
       id: r-version
-      shell: bash
+      shell: node {0}
       run: |
-        VER=$(node -p "require('./shiny/renv.lock').R.Version")
-        RTOOLS_VER=$(node -p "require('./shiny/renv.lock').R.Version.split('.').slice(0,2).join('')")
-        echo "version=$VER" >> "$GITHUB_OUTPUT"
-        echo "rtools_ver=$RTOOLS_VER" >> "$GITHUB_OUTPUT"
+        const fs = require("node:fs");
+        const ver = JSON.parse(fs.readFileSync("./shiny/renv.lock", "utf8")).R.Version;
+        const rtoolsVer = ver.split(".").slice(0, 2).join("");
+
+        fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${ver}\nrtools_ver=${rtoolsVer}\n`);
 
     # ---Restore cache----------------------------------------------------------    
     - name: Restore Rtools cache (Windows)
