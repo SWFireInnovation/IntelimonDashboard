@@ -2,6 +2,13 @@ name: Setup OS deps, Node, and caches
 inputs:
   node-version:
     default: "26"
+outputs:
+  r-version:
+    description: "R version read from shiny/renv.lock"
+    value: ${{ steps.r-version.outputs.version }}
+  rtools-version:
+    description: "Rtools major/minor version"
+    value: ${{ steps.r-version.outputs.rtools_ver }}
 runs:
   using: composite
   steps:
@@ -15,8 +22,6 @@ runs:
   
     - name: Install Node packages via bootstrap.js      
       shell: bash
-      with:
-        working-directory: ./electron
       run: node ./utils/bootstrap.js installNodeDependencies
 
     # --- Get R Versions--------------------------------------------------------    
@@ -86,13 +91,6 @@ runs:
     #...Linux................
     # save the downloaded .deb files; apt ran as root, so hand them back to the
     # runner user and drop apt's lock and partial-download dir before caching
-    - name: Prepare apt cache for saving (Linux)
-      if: always() && steps.cache-apt-restore.outputs.cache-hit != 'true'
-      run: |
-        sudo chown -R "$(id -u):$(id -g)" "$APT_ARCHIVES"
-        rm -f "$APT_ARCHIVES/lock"
-        rm -rf "$APT_ARCHIVES/partial"
-
     - name: Save apt cache (Linux)
       if: always() && runner.os == 'Linux' && steps.apt-cache.outputs.cache-hit != 'true'
       shell: bash

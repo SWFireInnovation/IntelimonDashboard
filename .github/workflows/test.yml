@@ -22,7 +22,7 @@ jobs:
         working-directory: ./shiny
     # clearly identify the paths that all steps need to use, as well as security tokens
     env:
-      RENV_PATHS_ROOT: ${{ runner.temp }}/renv
+      RENV_PATHS_ROOT: /tmp/renv
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       API_PATH_KEY: ${{ secrets.API_PATH_KEY }}
       # apt downloads .deb files here instead of root-owned /var/cache/apt/archives,
@@ -44,13 +44,13 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: /opt/R
-          key: R-${{ runner.os }}-${{ steps.r-version.outputs.r-version }}
+          key: R-${{ runner.os }}-${{ steps.setup-env.outputs.r-version }}
 
       - name: Setup R
         if: steps.cache-r-restore.outputs.cache-hit != 'true'
         uses: r-lib/actions/setup-r@v2
         with:
-          r-version: ${{ steps.r-version.outputs.r-version }}
+          r-version: ${{ steps.setup-env.outputs.r-version }}
 
       # always save if the cache is new (not reloaded)
       - name: Save R cache
@@ -59,7 +59,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: /opt/R
-          key: R-${{ runner.os }}-${{ steps.r-version.outputs.r-version }}
+          key: R-${{ runner.os }}-${{ steps.setup-env.outputs.r-version }}
 
       - name: Setup renv (R-libraries)
         uses: ./.github/actions/setup-renv
