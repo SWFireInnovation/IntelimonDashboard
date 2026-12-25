@@ -103,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -152,14 +152,26 @@ jobs:
           echo "Electron build for ${{ needs.is_new_version.outputs.version || 'manual-test' }} on ${{ matrix.os }}"
           npm run make
 
-      - name: Upload installers
-        uses: actions/upload-artifact@v4
+      - name: Upload EXE installer
+        uses: actions/upload-artifact@v7
         with:
-          name: installers-${{ matrix.os }}
-          path: |
-            electron/out/make/**/*.exe
-            electron/out/make/**/*.dmg
-            electron/out/make/**/*.zip
+          name: installers-${{ matrix.os }}-exe
+          path: electron/out/make/**/*.exe
+          if-no-files-found: ignore
+
+      - name: Upload DMG installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ matrix.os }}-dmg
+          path: electron/out/make/**/*.dmg
+          if-no-files-found: ignore
+
+      - name: Upload ZIP archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ matrix.os }}-zip
+          path: electron/out/make/**/*.zip
+          if-no-files-found: ignore
 
       # --- Save caches -------------------------------------------------------
       - name: Cache r-portable
