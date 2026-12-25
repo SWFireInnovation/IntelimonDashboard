@@ -58,7 +58,9 @@ module.exports = {
     },
     new MakerNSIS(
     {
-      getAppBuilderConfig: async () => ({
+      getAppBuilderConfig: async () => ({        
+        // disable GitHub Release publication on every 'make'
+        publish: null,
         nsis: {
           oneClick: false,
           perMachine: false,

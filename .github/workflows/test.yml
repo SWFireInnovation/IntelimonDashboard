@@ -126,13 +126,13 @@ jobs:
   
   electron_lint:
     name: Electron Lint
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ./electron
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v7      
+        uses: actions/checkout@v7
       
       - name: Setup Node
         uses: actions/setup-node@v7

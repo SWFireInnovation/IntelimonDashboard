@@ -56,7 +56,7 @@ async function downloadFile(urls, dest, { retries = 3 } = {}) {
         const retryAfter = Number(res.headers.get("retry-after"));
         const delayMsMax = 300;
         const delayMs = 
-        !Number.isNaN(retryAfter) || retryAfter <= 0 ? 2000 * attempt
+        Number.isNaN(retryAfter) || retryAfter <= 0 ? 2000 * attempt
         : retryAfter <= delayMsMax ? retryAfter * 1000
         : Infinity;
 

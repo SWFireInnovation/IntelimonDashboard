@@ -18,7 +18,7 @@ const LINUX_PACKAGES = [
 const MAC_PACKAGES = [
   "gdal", "geos", "proj", "sqlite", "udunits",
   "harfbuzz", "fribidi", "freetype", "libpng", "libarchive",
-  "cairo", "libjpeg", "tbb", "pandoc", "pkg-config", "jpeg", "svglite",
+  "cairo", "libjpeg", "tbb", "pandoc", "pkg-config", "jpeg",
 ];
 
 function commandExists(cmd) {
