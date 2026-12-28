@@ -239,6 +239,9 @@ server <- function(id) {
       item
     }
 
+    # the items as they stand, for saving a project (app/view/project_file.R)
+    session$userData$report_snapshot <- function() lapply(items(), with_inputs)
+
     context <- shiny$reactive({
       metrics <- session$userData$metrics()
       scans <- session$userData$scan_selection()

@@ -145,7 +145,7 @@ parse_click_id <- function(click, sep = "-", labels = c("site", "plot")) {
   # extract site and plot from the click id
   parts <- strsplit(click$id, sep)[[1]]
   if (length(parts) != 2) {
-    return(NULL)
+    NULL
   } else {
     part_list <- as.list(parts)
     names(part_list) <- labels

@@ -22,7 +22,7 @@ describe("render_docx", {
                 "Prepared by Tester", "Stem map", "Forestry", "Image not available")) {
       expect_true(grepl(x, text, fixed = TRUE), info = x)
     }
-    expect_equal(length(unique(s$doc_index[s$content_type == "table cell"])), 3)
+    expect_equal(length(unique(s$table_index[s$content_type == "table cell"])), 3)
   })
 
   it("writes the contents out with dot leaders and page numbers to fill in", {
@@ -34,7 +34,7 @@ describe("render_docx", {
     expect_true(grepl("w:val=\"right\" w:leader=\"dot\"", xml, fixed = TRUE))
     expect_false(grepl("TOC \\\\", xml, fixed = TRUE))
     s <- docx_summary(read_docx(path))
-    entry <- paste0("Sample size and design", report_docx$TOC_PAGE_PLACEHOLDER)
+    entry <- paste0("Sample size and design\t", report_docx$TOC_PAGE_PLACEHOLDER)
     expect_true(entry %in% s$text, info = paste(head(s$text, 40), collapse = " | "))
   })
 })

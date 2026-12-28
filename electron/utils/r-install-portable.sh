@@ -26,7 +26,7 @@ cd "$R_DIR"
 
 if [ "$OS_TYPE" = "macos" ]; then
     # macOS installation
-    R_URL="https://cloud.r-project.org/bin/macosx/big-sur-arm64/base/R-${R_VERSION}-arm64.pkg"
+    R_URL="https://cloud.r-project.org/bin/macosx/sonoma-arm64/base/R-${R_VERSION}-arm64.pkg"
 
     echo "Installing R version: $R_VERSION for macOS"
 

@@ -2,6 +2,9 @@ linters:
   linters_with_defaults(
     defaults = box.linters::rhino_default_linters,
     line_length_linter = line_length_linter(110),
+    # lintr 3.4 flags `<<-`; the report and FVS builders use it to append to a list
+    # from a small helper function, as they did under lintr 3.2
+    assignment_linter = assignment_linter(operator = c("<-", "<<-")),
     # functions of modules imported with box give false positives
     box_usage_linter = NULL,
     box_mod_fun_exists_linter = NULL,

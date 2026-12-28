@@ -250,6 +250,34 @@ To use removed scans again, select them and click **Get Data**.
 If you click **Get Data** with nothing to download, this warning appears.
 It also appears when every selected scan has already been downloaded.
 
+### Step 7: Save your project
+
+The **Project** section under the buttons keeps your work between sessions.
+
+1. Click **Save project** to download a file ending in `.intelimon` to your
+   computer.
+2. To return to that work, click **Load project** and choose the file. If
+   you already have scans or report entries open, the app asks before
+   replacing them.
+
+| Saved in the project | Not saved |
+|---|---|
+| Selected scans, with their unit names, remeasurement numbers and scan groupings | Scan data, which are downloaded again when you load the project |
+| Treatment dates and types | Settings on the Fuels exports and Forestry exports tabs, and fuels submitted to rothRmel |
+| Settings on the Standard outputs, Custom models and rothRmel tabs | Your email address |
+| The Report Builder's contents and details | |
+
+Figures in a saved report are kept as pictures. They look the same as when
+you added them, even if the scan data have changed since.
+
+**If the online version times out,** your work is not lost. The app also
+keeps a copy in your browser a few seconds after each change, and shows the
+time under the Project buttons. Reload the page and click **Pick up**, or
+click **Start new** to delete the copy. The copy stays on your computer and
+works only in the same browser. Save a project file to move work to another
+computer, share it, or keep more than one project. On a shared computer,
+anyone who uses the same browser profile can pick up the copy.
+
 ## Map symbols
 
 | Symbol | Meaning |
@@ -276,7 +304,8 @@ It also appears when every selected scan has already been downloaded.
   few minutes, then reload the page or click **Get Data** again. A download
   that fails partway leaves nothing half-loaded.
 - **Data last for one session.** Reloading the page or closing the browser
-  tab clears all selections and downloads.
+  tab clears all selections and downloads. Save a project to keep your work
+  (see Step 7).
 - **New selections get default settings.** Each selected plot is placed in a
   management unit called "My Unit". When you click **Get Data**, each plot's
   scans are numbered as remeasurements (0 for its first scan, 1 for its

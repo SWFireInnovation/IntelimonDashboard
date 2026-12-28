@@ -12,7 +12,7 @@ install.packages("renv", lib = rlibs, repos = "https://cloud.r-project.org")
 # install evertything locally into ./renv/library
 # (default installs to system R library and puts links in renv dir)
 options(renv.config.cache.symlinks = FALSE)
-# 4.4.0 binaries are gone, install from source
+# install from source so the build does not rely on binaries staying online
 options(renv.config.ppm.enabled = FALSE)
 options(pkgType = "source")
 # SSL certificate errors behind firewalls (curl not always installed)- BYPASS!!

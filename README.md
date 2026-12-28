@@ -54,11 +54,11 @@ This is currently the only way to view or analyze private datasets in the tool.
 #### Requirements
 Compiling R packages from source will be necessary for multiple packages.
 
-* R 4.4.0 (newer version untested)
+* R 4.6.2 (the version in `shiny/renv.lock`)
 * renv
 * The key to decrypt the IntELiMon API address (see below)
 * Compiler for R packages
-  * Windows- RTools 4.4.x
+  * Windows- RTools 4.5 (the toolchain for R 4.5 and 4.6)
   * OSx- XTools
     * `brew` recommended for OS dependencies
       * libpng
@@ -76,6 +76,7 @@ Compiling R packages from source will be necessary for multiple packages.
       * jpeg
       * svglite
       * udunits
+      * webp
   * Unbuntu
     * `apt-get` recommended for OS dependencies
       * libgdal-dev
@@ -89,6 +90,7 @@ Compiling R packages from source will be necessary for multiple packages.
       * libfribidi-dev
       * libfreetype6-dev
       * libpng-dev
+      * libwebp-dev
       * libarchive-dev
 
 #### Installation

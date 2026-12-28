@@ -77,6 +77,8 @@ jobs:
             libfribidi-dev
             libfreetype6-dev
             libpng-dev
+            # ragg needs the WebP headers
+            libwebp-dev
             libarchive-dev
           )
           sudo apt-get install --yes --no-install-recommends -o Dir::Cache::Archives="$APT_ARCHIVES" "${packages[@]}"
@@ -161,7 +163,7 @@ jobs:
         with:
           path: ${{ env.RENV_PATHS_ROOT}}
           # any change to renv.lock will replace the cache
-          key: renv-${{ runner.os }}-${{ hashFiles('renv.lock') }}
+          key: renv-${{ runner.os }}-${{ hashFiles('shiny/renv.lock') }}
 
       - name: Setup Node
         uses: actions/setup-node@v7

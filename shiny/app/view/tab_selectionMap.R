@@ -27,8 +27,9 @@ box::use(
 today <- Sys.Date()
 beresheet <- as.Date("2000-01-01")
 
+# `project` is the save and load section shown under the buttons (app/view/project_file.R)
 #' @export
-ui <- function(id) {
+ui <- function(id, project = NULL) {
   ns <- shiny$NS(id)
 
   nav_panel(
@@ -67,6 +68,7 @@ ui <- function(id) {
           shiny$actionButton(ns("btn_get_data"), "\u2913  Get Data", width = "100%"),
           shiny$actionButton(ns("btn_clear_downloads"), "\u2715  Clear All Downloads",
                              width = "100%"),
+          project
         )
       ),
       grid_place(
@@ -409,8 +411,10 @@ server <- function(id) {
       )
     })
 
-    shiny$observeEvent(input$btn_get_data, {
-      selected <- get_scans4dwnld(session)
+    # Download the data of the scans in `selected` into the session. Returns
+    # TRUE when it worked. Shared with app/view/project_file.R, which downloads a
+    # loaded project's scans.
+    download_scans <- function(selected) {
       nscans <- nrow(selected)
       nplots <- nrow(unique(selected, by = c("site", "plot")))
 
@@ -424,18 +428,6 @@ server <- function(id) {
       } else {
         disk_paths <- data.table()
       }
-
-      if (nscans == 0) {
-        shiny$showNotification(
-          "No scans selected. Click on a desired plot and set date range.",
-          type = "warning", duration = 5
-        )
-        return()
-      }
-
-      # number each plot's visits (Remeasurement) and group the scans into time
-      # steps (Scan grouping)
-      set_scan_numbers(session)
 
       # create a progress bar
       dwnld_prog <- shiny$Progress$new(session)
@@ -487,7 +479,7 @@ server <- function(id) {
           NULL
         }
       )
-      if (is.null(new_data)) return()
+      if (is.null(new_data)) return(FALSE)
 
       session$userData$tree_inv <- rbindlist(
         list(session$userData$tree_inv, new_data$tree_inv), fill = TRUE
@@ -498,6 +490,23 @@ server <- function(id) {
       session$userData$metrics(
         rbindlist(list(session$userData$metrics(), new_data$metrics), fill = TRUE)
       )
+      TRUE
+    }
+    session$userData$download_scans <- download_scans
+
+    shiny$observeEvent(input$btn_get_data, {
+      selected <- get_scans4dwnld(session)
+      if (nrow(selected) == 0) {
+        shiny$showNotification(
+          "No scans selected. Click on a desired plot and set date range.",
+          type = "warning", duration = 5
+        )
+        return()
+      }
+      # number each plot's visits (Remeasurement) and group the scans into time
+      # steps (Scan grouping)
+      set_scan_numbers(session)
+      download_scans(selected)
     })
 
     #-----renderUI components--------------------

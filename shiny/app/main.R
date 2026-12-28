@@ -10,6 +10,7 @@ box::use(
   logic/init_session_userData[init_session_userdata],
   view/brand[brand_title, sponsor_footer],
   view/email_prompt,
+  view/project_file,
   view/tab_directOutputs,
   view/tab_forestry,
   view/tab_fuels,
@@ -27,7 +28,11 @@ APP_VERSION <- read_yaml(here("../version.yml"))$version
 # search for APP_ENV set by electron/main.js. If electron/mainljs has not run, default to "server"
 app_env <- Sys.getenv("APP_ENV", unset = "server")
 app_is_electron <- app_env == "electron"
-#
+
+# Largest file a user can upload. Shiny's default of 5 MB is too small for a
+# saved project whose report holds many figures.
+options(shiny.maxRequestSize = 50 * 1024^2)
+
 start_page <- if (app_is_electron) "Load My Data" else "Selection Map"
 
 # App UI: the navbar of workflow tabs
@@ -54,7 +59,10 @@ ui <- function(id) {
     if (app_is_electron) {
       tab_load_data$ui(ns("Load-Data"))
     },
-    tab_selectionMap$ui(ns("Selection-Map")),
+    tab_selectionMap$ui(
+      ns("Selection-Map"),
+      project = project_file$ui(ns("project"), autosave = !app_is_electron)
+    ),
     tab_set_trtmt$ui(ns("set_treatments")),
     tab_directOutputs$ui(ns("Standard-outputs")),
     tab_predictive_models$ui(ns("Predictive-models")),
@@ -91,5 +99,8 @@ server <- function(id) {
     tab_forestry$server("forestry_exports")
     tab_rothRmel$server("rothrmel")
     tab_report$server("report_builder")
+    # after the tabs: it uses functions they add to session$userData
+    project_file$server("project", app_session = session, version = APP_VERSION,
+                        autosave = !app_is_electron)
   })
 }
