@@ -77,6 +77,7 @@ Compiling R packages from source will be necessary for multiple packages.
       * svglite
       * udunits
       * webp
+      * libuv
   * Unbuntu
     * `apt-get` recommended for OS dependencies
       * libgdal-dev
@@ -91,6 +92,7 @@ Compiling R packages from source will be necessary for multiple packages.
       * libfreetype6-dev
       * libpng-dev
       * libwebp-dev
+      * libuv1-dev
       * libarchive-dev
 
 #### Installation

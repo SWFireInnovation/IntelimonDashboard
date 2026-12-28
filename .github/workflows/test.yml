@@ -79,6 +79,8 @@ jobs:
             libpng-dev
             # ragg needs the WebP headers
             libwebp-dev
+            # fs (needed by rhino, shiny and testthat) needs libuv
+            libuv1-dev
             libarchive-dev
           )
           sudo apt-get install --yes --no-install-recommends -o Dir::Cache::Archives="$APT_ARCHIVES" "${packages[@]}"
@@ -115,8 +117,9 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ env.RENV_PATHS_ROOT}}
-          # any change to renv.lock will replace the cache
-          key: renv-${{ runner.os }}-${{ hashFiles('shiny/renv.lock') }}
+          # any change to renv.lock will replace the cache. test.yml is included because a
+          # missing system library leaves packages out of the saved cache
+          key: renv-${{ runner.os }}-${{ hashFiles('shiny/renv.lock', '.github/workflows/test.yml') }}
           restore-keys: renv-${{ runner.os }}-
 
         # This step must always run, even on a renv cache hit: RENV_PATHS_ROOT only
@@ -162,8 +165,9 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ env.RENV_PATHS_ROOT}}
-          # any change to renv.lock will replace the cache
-          key: renv-${{ runner.os }}-${{ hashFiles('shiny/renv.lock') }}
+          # any change to renv.lock will replace the cache. test.yml is included because a
+          # missing system library leaves packages out of the saved cache
+          key: renv-${{ runner.os }}-${{ hashFiles('shiny/renv.lock', '.github/workflows/test.yml') }}
 
       - name: Setup Node
         uses: actions/setup-node@v7
